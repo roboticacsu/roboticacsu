@@ -44,6 +44,42 @@
 
 const RECURSOS = [
   {
+    "id": "natal-dos-blocos-2026-12-01",
+    "titulo": "Natal dos Blocos",
+    "descricao": "Jogo de programação em blocos ambientado na noite de Natal. Ao ajudar o Noel a recolher e entregar presentes, o estudante monta sequências, usa repetições e condicionais e cria procedimentos, em 5 capítulos e 35 missões. O jogo é bilíngue (inglês e português) e salva o progresso no navegador.",
+    "turma": ["exploradores","construtores","inovadores"],
+    "tipo": "atividade",
+    "link": "natal-dos-blocos.html",
+    "data": "2026-12-01",
+    "duracao": "4 a 6 aulas de 50 min",
+    "etiquetas": ["Programação em blocos", "Pensamento computacional", "Sequências", "Repetições", "Condicionais", "Natal", "Inglês", "Interativo"]
+  },
+  {
+    "id": "batalha-naval-python-2026-10-27",
+    "titulo": "Batalha Naval em Python",
+    "descricao": "Jogo de programação em que o estudante escreve comandos em Python para definir as coordenadas e afundar os navios. Em cinco missões progressivas, pratica funções, condicionais, laços for e laços aninhados, até montar uma estratégia de busca com funções e listas. O código roda no próprio navegador, a frota é sorteada a cada rodada e o jogo explica os erros em português.",
+    "turma": [
+      "inventores",
+      "olimpica"
+    ],
+    "tipo": "atividade",
+    "link": "batalha-naval-python.html",
+    "data": "2026-10-27",
+    "duracao": "2 a 3 aulas de 50 min",
+    "etiquetas": [
+      "Python",
+      "Programação",
+      "Condicionais",
+      "Laços de repetição",
+      "Funções",
+      "Coordenadas",
+      "Estratégia",
+      "Pensamento computacional",
+      "Jogo",
+      "Interativo"
+    ]
+  },
+  {
     "id": "batalha-naval-2026-10-02",
     "titulo": "Batalha Naval",
     "descricao": "Jogo de Batalha Naval contra o computador em que o estudante posiciona sua frota e tenta descobrir onde estão os navios do adversário, comunicando cada jogada por uma coordenada de letra e número. Em todos os níveis, da grade 6 x 6 à 10 x 10, o estudante escolhe quantos navios de cada tipo vão jogar. Na Frota completa, também escolhe como o computador joga, e um painel mostra o raciocínio dele (SE acertou, ENTÃO testa a casa ao lado). Cada rodada começa do zero.",

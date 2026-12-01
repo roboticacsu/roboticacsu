@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Blocks</title>
+<!--
+  CHRISTMAS BLOCKS / NATAL DOS BLOCOS
+  Bilingual (English/Portuguese) block-programming game for students in grades 3 to 5.
+  Single file with no external dependencies. Just publish this HTML file on your site.
+  The game always opens in English; the language button switches to Portuguese.
+  Progress is saved in the browser (localStorage, key "natal-dos-blocos-v2").
+  Teacher tip: add ?professor=1 to the end of the address to show the button that unlocks all missions.
+  Dica para o professor: acrescente ?professor=1 ao final do endereço para exibir o botão que libera todas as missões.
+-->
+<style>
+:root{--bg1:#0b1f3a;--bg2:#15406b;--red:#c62828;--green:#1b7f4b;--gold:#ffd54f;--ink:#12263f;--muted:#5b6f86}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bg2) 60%,#1d5a7f);background-attachment:fixed}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.flake{position:absolute;top:-12px;background:#fff;border-radius:50%;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(108vh)}}
+@media (prefers-reduced-motion:reduce){.flake{display:none}}
+#app{position:relative;z-index:1;max-width:1260px;margin:0 auto;padding:12px 14px 48px}
+h1,h2,h3{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,.13);border-radius:16px;color:#fff;margin-bottom:12px}
+.tleft,.tright{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.logo{display:flex;gap:8px;align-items:center;font-weight:800;font-size:1.25rem}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;background:#e8eef5;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.go{background:#2e9e4f;color:#fff;font-size:1.1rem;padding:12px 22px}
+.btn.stop{background:#d84343;color:#fff}
+.btn.ghost{background:rgba(255,255,255,.2);color:#fff}
+.btn.gold{background:var(--gold);color:#3d2a00}
+.btn.danger{background:#c62828;color:#fff}
+.btn.small{padding:6px 10px;font-size:.85rem}
+.chip{display:inline-block;background:#eaf2fa;border-radius:999px;padding:4px 11px;font-weight:700;font-size:.9rem}
+.chip.dark{background:rgba(255,255,255,.2);color:#fff}
+.chip.warn{background:#ffe0b2}
+.panel{background:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.banner{background:#fff3cd;color:#664d03;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:700}
+
+/* tela inicial */
+.home{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.home{grid-template-columns:1fr}}
+.hero{color:#fff;text-align:center;padding:10px}
+.hero h1{font-size:2.4rem;line-height:1.1;margin:8px 0}
+.hero p{font-size:1.1rem;opacity:.95}
+.field{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.field input{flex:1;min-width:180px;font:inherit;font-size:1.1rem;padding:11px 12px;border-radius:12px;border:2px solid #b8c9db}
+.plist{display:grid;gap:8px;margin-top:8px}
+.pbtn{display:flex;justify-content:space-between;align-items:center;text-align:left;border:2px solid #cfe0f0;background:#f4f9ff;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer}
+.pbtn:hover{border-color:#6aa6dd}
+
+/* mapa */
+.phases{display:grid;gap:14px}
+.pcard{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.phead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:#fff;padding:12px 16px}
+.phead h2{font-size:1.25rem}
+.phead small{display:block;opacity:.92;font-weight:600}
+.mrow{display:flex;flex-wrap:wrap;gap:12px;padding:14px 16px}
+.mbtn{width:118px;border:2px solid #cfe0f0;background:#f4f9ff;border-radius:14px;padding:8px 6px;font:inherit;cursor:pointer;text-align:center;color:var(--ink)}
+.mbtn:hover:not(:disabled){border-color:#4f8fd0;transform:translateY(-2px)}
+.mbtn:disabled{opacity:.5;cursor:not-allowed;background:#eceff3}
+.mbtn .num{font-weight:900;font-size:1.3rem}
+.mbtn .ttl{font-size:.78rem;font-weight:700;min-height:2.1em;line-height:1.05}
+.mbtn.done{background:#edf9ef;border-color:#9fd5a8}
+.stars{display:flex;justify-content:center;gap:2px}
+.progress{height:14px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--gold)}
+
+/* fase / missão */
+.lhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;color:#fff}
+.ltitle{display:flex;gap:10px;align-items:center;font-size:1.25rem}
+.badge{padding:5px 12px;border-radius:999px;color:#fff;font-weight:800;font-size:.95rem}
+.level{display:grid;grid-template-columns:minmax(300px,540px) 1fr;gap:14px;align-items:start}
+@media(max-width:940px){.level{grid-template-columns:1fr}}
+.board{background:#dcebf7;border-radius:12px;overflow:hidden;line-height:0}
+.board svg{width:100%;height:auto;display:block}
+.noel{transition:transform var(--dur,300ms) linear}
+.noel.inst{transition:none!important}
+.noel .ind{transition:transform 220ms;transform-origin:28px 28px}
+.noel .bump{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.status{min-height:60px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff8e1;border:2px solid #ffe082;font-weight:700;line-height:1.35}
+.status.err{background:#ffebee;border-color:#ef9a9a}
+.status.ok{background:#e8f5e9;border-color:#a5d6a7}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.controls select{font:inherit;font-weight:700;padding:8px;border-radius:10px;border:2px solid #b8c9db}
+.coding{display:grid;grid-template-columns:210px 1fr;gap:12px}
+@media(max-width:620px){.coding{grid-template-columns:1fr}}
+.coding.locked .work,.coding.locked .pal-wrap{pointer-events:none;opacity:.9}
+.pal-wrap h3,.work h3{font-size:1rem;margin:2px 0 6px;color:var(--muted)}
+.tip{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.3}
+.work{max-height:72vh;overflow:auto;padding-right:4px}
+.sect{margin:10px 0 4px;font-weight:800;color:var(--ink)}
+.blk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:#fff;font-weight:800;font-size:.95rem;margin:5px 0;user-select:none;box-shadow:0 3px 0 rgba(0,0,0,.28);cursor:grab;position:relative}
+.blk.pal{cursor:pointer}
+.blk.c{display:block;padding:0}
+.chead{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.clabel{padding:2px 10px;font-size:.85rem;opacity:.95}
+.cbody{margin:0 8px 6px 16px}
+.t-move{background:#1e6fd9}.t-left,.t-right{background:#0b8199}.t-take{background:#2b8a3e}.t-give{background:#d6342c}
+.t-repeat,.t-until{background:#c25a0a}.t-if{background:#7b3fa0}.t-call{background:#c2185b}
+.slot{min-height:40px;border:2px dashed rgba(255,255,255,.6);border-radius:8px;padding:2px 6px;background:rgba(0,0,0,.16)}
+.slot.root{background:#f1f7fd;border-color:#9db7d1;min-height:110px;padding:6px}
+.slot.sel{outline:3px solid #ffb300;outline-offset:1px}
+.slot.over{background:rgba(255,213,79,.4)}
+.slot .ph{color:rgba(255,255,255,.85);font-size:.82rem;font-weight:700;padding:8px 2px}
+.slot.root .ph{color:#6c86a0}
+.blk.run{box-shadow:0 0 0 4px #ffd54f,0 3px 0 rgba(0,0,0,.28);filter:brightness(1.2)}
+.blk.err{box-shadow:0 0 0 4px #ff1744}
+.blk.ot{box-shadow:0 -5px 0 #ffd54f}
+.blk.ob{box-shadow:0 5px 0 #ffd54f}
+.blk select{font:inherit;font-weight:800;border-radius:8px;border:0;padding:3px 6px;background:#fff;color:#222;max-width:100%}
+.ctl{margin-left:auto;display:flex;gap:4px}
+.mini{border:0;background:rgba(255,255,255,.28);color:#fff;border-radius:6px;min-width:26px;height:26px;cursor:pointer;font-weight:900;font:inherit;font-weight:900}
+.mini:hover{background:rgba(255,255,255,.5)}
+.blk svg{flex:none}
+
+/* modal e aviso */
+.overlay{position:fixed;inset:0;background:rgba(5,15,30,.68);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px;overflow:auto}
+.modal{background:#fff;border-radius:18px;max-width:600px;width:100%;padding:20px;max-height:92vh;overflow:auto;position:relative}
+.modal h2{margin-bottom:8px}
+.modal p{line-height:1.45;margin:8px 0}
+.mbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.demo .blk{cursor:default;display:inline-flex;margin:4px 6px 4px 0}
+.dline{display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.dline span.d{flex:1;min-width:200px;font-size:.92rem}
+.example{background:#eef7ff;border-left:6px solid #4f8fd0;padding:8px 12px;border-radius:8px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#12263f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:.3s;z-index:60;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confetti{position:absolute;top:-10px;width:9px;height:14px;opacity:.9;animation:cf 2.4s linear forwards;pointer-events:none}
+@keyframes cf{to{transform:translateY(105vh) rotate(540deg)}}
+.bigstars{display:flex;justify-content:center;gap:6px;margin:6px 0}
+.cert{background:#fffdf5;border:10px double #c62828;border-radius:14px;padding:30px 24px;text-align:center;color:#2b1b14}
+.cert h1{color:#b71c1c;font-size:2rem}
+.cert .nm{font-size:2rem;font-weight:900;margin:10px 0;color:#1b5e20}
+.cert ul{display:inline-block;text-align:left}
+@media print{
+  body{background:#fff}
+  #snow,.noprint,#toast{display:none!important}
+  .top{display:none}
+}
+.t-while{background:#c25a0a}
+.story{display:flex;gap:12px;align-items:flex-start}
+.story .pip{flex:none;background:#e8f5e9;border-radius:50%;padding:4px}
+.story .stext p{margin:0 0 10px}
+.sheading{font-weight:900;color:var(--muted)}
+.bookwrap .bk{border-left:6px solid #c62828;padding-left:12px;margin:10px 0 16px}
+.bookwrap h3{margin:0 0 4px}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<div id="app"><noscript>This game needs JavaScript enabled in the browser. / Este jogo precisa de JavaScript ativado no navegador.</noscript></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= ENGINE AND DATA (no DOM access) ================= -->
+<script id="engine">
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]]; // 0 north, 1 east, 2 south, 3 west
+const COND_KEYS=['front_clear','front_blocked','right_clear','left_clear','on_present','on_house','house_left','house_right','bag_has','bag_empty','not_at_goal'];
+const PILE={G:1,P:3,Q:5};
+const mk=(t,o)=>Object.assign({t},o||{});
+const mv=()=>mk('move'),lf=()=>mk('left'),rt=()=>mk('right'),tk=()=>mk('take'),gv=()=>mk('give'),call=()=>mk('call');
+const rep=(n,body)=>mk('repeat',{n:n,body:body});
+const until=(body)=>mk('until',{body:body});
+const whl=(cond,body)=>mk('while',{cond:cond,body:body});
+const iff=(cond,then,els)=>mk('if',{cond:cond,then:then,else:els||[]});
+const P=(main,proc)=>({main:main,proc:proc||[]});
+const times=(n,f)=>Array.from({length:n},()=>f());
+
+function walkable(L,x,y){
+  if(y<0||y>=L.map.length||x<0||x>=L.map[0].length) return false;
+  const c=L.map[y][x];
+  return c!=='#'&&c!=='~';
+}
+function initState(L){
+  const st={x:L.start[0],y:L.start[1],dir:L.start[2],bag:L.bag||0,gifts:{},houses:{},given:{},taken:0,delivered:0};
+  for(let y=0;y<L.map.length;y++)for(let x=0;x<L.map[0].length;x++){
+    const c=L.map[y][x],k=x+','+y;
+    if(PILE[c]) st.gifts[k]=PILE[c];
+    else if(c==='H') st.houses[k]=1;
+    else if(c>='2'&&c<='9') st.houses[k]=parseInt(c,10);
+  }
+  return st;
+}
+function giftsLeft(st){let n=0;for(const k in st.gifts) n+=st.gifts[k];return n;}
+function need(st,k){return (st.houses[k]||0)-(st.given[k]||0);}
+function housesOpen(st){let n=0;for(const k in st.houses) if(need(st,k)>0) n++;return n;}
+function presentsOwed(st){let n=0;for(const k in st.houses) n+=Math.max(0,need(st,k));return n;}
+function condition(L,st,c){
+  const f=DIRS[st.dir],r=DIRS[(st.dir+1)%4],l=DIRS[(st.dir+3)%4];
+  const here=st.x+','+st.y;
+  switch(c){
+    case 'front_clear': return walkable(L,st.x+f[0],st.y+f[1]);
+    case 'front_blocked': return !walkable(L,st.x+f[0],st.y+f[1]);
+    case 'right_clear': return walkable(L,st.x+r[0],st.y+r[1]);
+    case 'left_clear': return walkable(L,st.x+l[0],st.y+l[1]);
+    case 'on_present': return (st.gifts[here]||0)>0;
+    case 'on_house': return need(st,here)>0;
+    case 'house_left': return need(st,(st.x+l[0])+','+(st.y+l[1]))>0;
+    case 'house_right': return need(st,(st.x+r[0])+','+(st.y+r[1]))>0;
+    case 'bag_has': return st.bag>0;
+    case 'bag_empty': return st.bag<=0;
+    case 'not_at_goal': return !atGoal(L,st);
+  }
+  return false;
+}
+function atGoal(L,st){return !!L.goal&&st.x===L.goal[0]&&st.y===L.goal[1];}
+function* execList(L,st,list,prog,env){for(const n of list) yield* execNode(L,st,n,prog,env);}
+function tick(env){
+  if(++env.steps>env.max) throw {kind:'loop',key:'loop'};
+}
+function* execNode(L,st,n,prog,env){
+  tick(env);
+  const here=st.x+','+st.y;
+  switch(n.t){
+    case 'move':{
+      const f=DIRS[st.dir],nx=st.x+f[0],ny=st.y+f[1];
+      if(!walkable(L,nx,ny)) throw {kind:'crash',node:n,key:'crash'};
+      st.x=nx;st.y=ny;yield {node:n};break;
+    }
+    case 'left': st.dir=(st.dir+3)%4;yield {node:n};break;
+    case 'right': st.dir=(st.dir+1)%4;yield {node:n};break;
+    case 'take':
+      if(!(st.gifts[here]>0)) throw {kind:'error',node:n,key:'take_none'};
+      st.gifts[here]--;st.bag++;st.taken++;yield {node:n};break;
+    case 'give':
+      if(!st.houses[here]||need(st,here)<=0) throw {kind:'error',node:n,key:'give_nohouse'};
+      if(st.bag<=0) throw {kind:'error',node:n,key:'give_empty'};
+      st.bag--;st.given[here]=(st.given[here]||0)+1;st.delivered++;yield {node:n};break;
+    case 'repeat':
+      for(let i=0;i<n.n;i++){yield {node:n,quick:true};yield* execList(L,st,n.body,prog,env);}
+      break;
+    case 'until':
+      while(!atGoal(L,st)){yield {node:n,quick:true};yield* execList(L,st,n.body,prog,env);tick(env);}
+      break;
+    case 'while':
+      while(condition(L,st,n.cond)){yield {node:n,quick:true};yield* execList(L,st,n.body,prog,env);tick(env);}
+      break;
+    case 'if':{
+      const ok=condition(L,st,n.cond);
+      yield {node:n,quick:true};
+      yield* execList(L,st,ok?n.then:n.else,prog,env);break;
+    }
+    case 'call':
+      yield {node:n,quick:true};
+      yield* execList(L,st,prog.proc,prog,env);break;
+  }
+}
+function evaluate(L,st){
+  const miss=[];
+  if(L.collect){const g=giftsLeft(st);if(g>0) miss.push({key:'miss_gifts',n:g});}
+  if(L.deliver){const h=housesOpen(st);if(h>0) miss.push({key:'miss_houses',n:h,owed:presentsOwed(st)});}
+  if(L.goal&&!atGoal(L,st)) miss.push({key:'miss_goal'});
+  return {ok:miss.length===0,miss:miss};
+}
+function countBlocks(list){
+  let c=0;
+  for(const n of list){c++;for(const k of ['body','then','else']) if(n[k]) c+=countBlocks(n[k]);}
+  return c;
+}
+function usesType(list,t){
+  for(const n of list){if(n.t===t) return true;for(const k of ['body','then','else']) if(n[k]&&usesType(n[k],t)) return true;}
+  return false;
+}
+function runAll(L,prog){
+  const st=initState(L),env={steps:0,max:8000};
+  try{for(const s of execList(L,st,prog.main,prog,env));}catch(e){return {error:e,st:st};}
+  return {st:st,res:evaluate(L,st)};
+}
+
+/* Builds a corridor map from a reference solution that has no sensors.
+   The route walked by the solution becomes the open snow; everything else is forest or lake. */
+function autoMap(ref,sdir){
+  let x=0,y=0,d=sdir;const cells={},takes={},gives={};
+  const key=(a,b)=>a+','+b;cells[key(0,0)]=1;
+  function run(list){for(const n of list){
+    if(n.t==='move'){x+=DIRS[d][0];y+=DIRS[d][1];cells[key(x,y)]=1;}
+    else if(n.t==='left') d=(d+3)%4;
+    else if(n.t==='right') d=(d+1)%4;
+    else if(n.t==='take') takes[key(x,y)]=(takes[key(x,y)]||0)+1;
+    else if(n.t==='give') gives[key(x,y)]=(gives[key(x,y)]||0)+1;
+    else if(n.t==='repeat') for(let i=0;i<n.n;i++) run(n.body);
+  }}
+  run(ref.main);
+  const xs=Object.keys(cells).map(k=>+k.split(',')[0]),ys=Object.keys(cells).map(k=>+k.split(',')[1]);
+  const x0=Math.min(...xs)-1,x1=Math.max(...xs)+1,y0=Math.min(...ys)-1,y1=Math.max(...ys)+1;
+  const rows=[];
+  for(let yy=y0;yy<=y1;yy++){let r='';for(let xx=x0;xx<=x1;xx++){
+    const k=key(xx,yy);let c;
+    if(cells[k]){
+      c='.';
+      if(takes[k]){const n=takes[k];c=n===1?'G':n===3?'P':n===5?'Q':'?';}
+      if(gives[k]){const n=gives[k];c=n===1?'H':String(n);}
+    }else c=((xx*7+yy*3)%11+11)%11===0?'~':'#';
+    r+=c;}rows.push(r);}
+  const ex=x-x0,ey=y-y0;
+  rows[ey]=rows[ey].slice(0,ex)+'E'+rows[ey].slice(ex+1);
+  return {map:rows,start:[-x0,-y0,sdir]};
+}
+
+/* ----------------- phases, chapters and missions ----------------- */
+const X=(en,pt)=>({en:en,pt:pt});
+const seq=s=>s.trim().split(/\s+/).flatMap(t=>times(+t.slice(1)||1,{m:mv,l:lf,r:rt,t:tk,g:gv}[t[0]]));
+const B_BASIC=['move','left','right'];
+const Lv=(title,story,hint,o)=>Object.assign({title:title,story:story,hint:hint},o);
+function auto(ref,dir){const a=autoMap(ref,dir===undefined?1:dir);return {map:a.map,start:a.start,ref:ref};}
+
+const PHASES=[];
+
+PHASES.push({
+  name:X("Santa's Workshop","Oficina do Papai Noel"),
+  concept:X('Sequences of commands','Sequência de comandos'),
+  color:'#c62828',newBlocks:['move','left','right'],
+  chapter:{
+    title:X('Chapter 1: The Blackout at the Pole','Capítulo 1: O apagão no Polo Norte'),
+    text:[
+      X("It is Christmas Eve at the North Pole. A snowstorm has knocked out the lights in Santa's Workshop, and the enchanted sleigh is waiting at the far end of the building.",
+        'É véspera de Natal no Polo Norte. Uma tempestade de neve apagou as luzes da Oficina do Papai Noel, e o trenó encantado espera na outra extremidade do prédio.'),
+      X('Pip, the smallest elf in the workshop, has an idea: "Santa cannot see the way in the dark, but he can follow instructions. If you give him the right steps, in the right order, he will find the sleigh!"',
+        'Pip, o menor duende da oficina, tem uma ideia: "O Papai Noel não enxerga o caminho no escuro, mas sabe seguir instruções. Se você der a ele os passos certos, na ordem certa, ele encontrará o trenó!"')
+    ],
+    end:[
+      X('The lights flicker back on! Santa climbs into the sleigh and Pip cheers: "Order matters, and you proved it!"',
+        'As luzes voltam a acender! O Papai Noel sobe no trenó e Pip comemora: "A ordem importa, e você provou isso!"'),
+      X('But a sleigh needs presents, and the wind has scattered them all over the Snowy Forest. Onward!',
+        'Mas um trenó precisa de presentes, e o vento espalhou todos eles pela Floresta Nevada. Vamos em frente!')
+    ]
+  },
+  intro:[
+    X('An algorithm is a list of steps, in the right order, that solves a problem.','Um algoritmo é uma lista de passos, na ordem correta, para resolver um problema.'),
+    X('The computer obeys exactly the blocks you build, from top to bottom, one at a time. It never guesses what you meant.','O computador obedece exatamente aos blocos que você montar, de cima para baixo, um de cada vez. Ele nunca adivinha o que você quis dizer.'),
+    X('If the order of the blocks changes, the result changes too. Before building your program, trace the path on the screen with your finger.','Se a ordem dos blocos mudar, o resultado também muda. Antes de montar o programa, percorra o caminho na tela com o dedo.')
+  ],
+  example:X('Think about brushing your teeth: pick up the toothbrush, put on the toothpaste, brush. If you swap the order and try to brush before picking up the toothbrush, the recipe does not work!',
+            'Pense em escovar os dentes: pegar a escova, colocar a pasta e escovar. Se a ordem for trocada e a escovação vier antes de pegar a escova, a receita não funciona!'),
+  levels:[
+    Lv(X('First steps','Primeiros passos'),
+       X('Pip lights a tiny lantern: "The sleigh is straight ahead!" Click the blocks to build the program, then press Run.','Pip acende uma lanterninha: "O trenó está bem à frente!" Clique nos blocos para montar o programa e depois aperte Executar.'),
+       X('The sleigh is 3 squares ahead of Santa. Use the move forward block three times.','O trenó está 3 quadrados à frente do Papai Noel. Use o bloco andar para frente três vezes.'),
+       {map:['#.#..#','...E..','..#.#.'],start:[0,1,1],blocks:B_BASIC,ref:P(times(3,mv))}),
+    Lv(X('A turn','Uma curva'),
+       X('The sleigh is just past a bend. Can Santa find the way?','O trenó está logo depois de uma curva. Será que o Papai Noel encontra o caminho?'),
+       X('Walk until you are in the same column as the sleigh, turn right, and keep walking. The yellow arrow shows where Santa is facing.','Ande até ficar na mesma coluna do trenó, vire à direita e continue andando. A seta amarela mostra para onde o Papai Noel está olhando.'),
+       {map:['......','......','..#.E.','.#....'],start:[0,0,1],blocks:B_BASIC,ref:P([...times(4,mv),rt(),mv(),mv()])}),
+    Lv(X('Zigzag','Zigue-zague'),
+       X('Among the Christmas trees of the workshop, the path zigzags. Trace it with your finger before building.','Entre as árvores de Natal da oficina, o caminho faz zigue-zague. Percorra-o com o dedo antes de montar o programa.'),
+       X('Four steps forward, turn left, two steps, turn left again, four steps, turn right, and two steps.','Quatro passos para a frente, vire à esquerda, dois passos, vire à esquerda de novo, quatro passos, vire à direita e dois passos.'),
+       {map:['E....','.####','.....','####.','.....'],start:[0,4,1],blocks:B_BASIC,ref:P([...times(4,mv),lf(),mv(),mv(),lf(),...times(4,mv),rt(),mv(),mv()])}),
+    Lv(X('Snow staircase','Escadinha de neve'),
+       X('The elves built a staircase of snow. Notice the pattern of the steps.','Os duendes construíram uma escadinha de neve. Observe o padrão dos degraus.'),
+       X('Start by walking north. Then the pattern is: turn right, move, turn left, move. It repeats a few times!','Comece andando para o norte. Depois o padrão é: virar à direita, andar, virar à esquerda, andar. Ele se repete algumas vezes!'),
+       {map:['#####','##.E#','#..##','..###','.####'],start:[0,4,0],blocks:B_BASIC,ref:P([mv(),rt(),mv(),lf(),mv(),rt(),mv(),lf(),mv(),rt(),mv()])}),
+    Lv(X('Workshop challenge','Desafio da oficina'),
+       X('Now it is up to you! The path is a small maze. Plan carefully and try to use as few blocks as possible.','Agora é com você! O caminho é um pequeno labirinto. Planeje com calma e tente usar o menor número possível de blocos.'),
+       X('Split the path into sections: one step, turn right and go down two, turn left and go two, turn left and go up two, turn right and go three.','Divida o caminho em trechos: um passo, vire à direita e desça dois, vire à esquerda e siga dois, vire à esquerda e suba dois, vire à direita e siga três.'),
+       {map:['..#...E','#.#.###','#...###'],start:[0,0,1],blocks:B_BASIC,ref:P([mv(),rt(),mv(),mv(),lf(),mv(),mv(),lf(),mv(),mv(),rt(),mv(),mv(),mv()])}),
+    Lv(X('Winding hallway','Corredor sinuoso'),
+       X('The hallway to the sleigh bends many times. Pip warns: "No rush. Count each step out loud."','O corredor até o trenó faz muitas curvas. Pip avisa: "Sem pressa. Conte cada passo em voz alta."'),
+       X('Break the route into straight sections and write down how many steps each one has before placing any block.','Divida a rota em trechos retos e anote quantos passos cada um tem antes de colocar qualquer bloco.'),
+       Object.assign(auto(P(seq('m4 r m3 l m2 l m4 r m2')),1),{blocks:B_BASIC})),
+    Lv(X('The grand hallway','O grande corredor'),
+       X("The last hallway of the workshop is the longest of all. It tests everything you have learned in this chapter.",'O último corredor da oficina é o mais longo de todos. Ele coloca à prova tudo o que você aprendeu neste capítulo.'),
+       X('Work in stages: build the first section, press Run to see where Santa stops, and then continue from there.','Trabalhe por etapas: monte o primeiro trecho, aperte Executar para ver onde o Papai Noel para e continue a partir dali.'),
+       Object.assign(auto(P(seq('m4 r m3 l m3 l m2 r m5 r m3 l m4 l m2 r m3')),1),{blocks:B_BASIC}))
+  ]
+});
+
+PHASES.push({
+  name:X('Snowy Forest','Floresta Nevada'),
+  concept:X('Repetition (loops)','Repetição (laços)'),
+  color:'#1b7f4b',newBlocks:['repeat','take'],
+  chapter:{
+    title:X('Chapter 2: The Gift Storm','Capítulo 2: A tempestade de presentes'),
+    text:[
+      X("Santa's sack was torn by the wind, and presents flew all over the Snowy Forest. Some landed one by one, others in piles of three or five.",
+        'O saco do Papai Noel foi rasgado pelo vento, e presentes voaram por toda a Floresta Nevada. Alguns caíram um a um, outros em pilhas de três ou de cinco.'),
+      X('Pip scratches his head: "That is a lot of walking and picking up! If we write the same step again and again, we will run out of blocks. Let us teach Santa to repeat!"',
+        'Pip coça a cabeça: "Haja caminhada e haja presentes para pegar! Se escrevermos o mesmo passo várias vezes, vamos ficar sem blocos. Vamos ensinar o Papai Noel a repetir!"')
+    ],
+    end:[
+      X('The last present goes into the sack. A reindeer snorts happily from behind a pine tree: "Thank you so much!"',
+        'O último presente entra no saco. Uma rena bufa, feliz, atrás de um pinheiro: "Muito obrigada!"'),
+      X('Pip checks his list: "Now we must deliver them. The elf families in the village are waiting for the first gifts of the night!"',
+        'Pip confere a lista: "Agora precisamos entregá-los. As famílias de duendes da vila esperam pelos primeiros presentes da noite!"')
+    ]
+  },
+  intro:[
+    X('When a group of steps happens again and again, you do not need to build it again and again. Use the repeat block!','Quando um grupo de passos se repete, não é preciso montá-lo várias vezes. Use o bloco repetir!'),
+    X('The blocks placed inside repeat run as many times as you choose. This is called a loop.','Os blocos colocados dentro do repetir são executados quantas vezes você escolher. Isso se chama laço de repetição.'),
+    X('In this phase there is a limit on blocks, so loops are required. Programmers love to save code!','Nesta fase há um limite de blocos, então os laços são necessários. Programadores adoram economizar código!'),
+    X('You also received the pick up present block. It puts into the bag one present from the pile on the square where Santa is standing. Some piles have 3 or 5 presents, so you may need to pick up several times.','Você também ganhou o bloco pegar presente. Ele coloca na sacola um presente da pilha que está no quadrado onde o Papai Noel está parado. Algumas pilhas têm 3 ou 5 presentes, então pode ser preciso pegar várias vezes.')
+  ],
+  example:X('Instead of writing "take one step" ten times, write: repeat 10 times: take one step.','Em vez de escrever "dar um passo" dez vezes, escreva: repetir 10 vezes: dar um passo.'),
+  levels:[
+    Lv(X('Long corridor','Corredor comprido'),
+       X('The forest corridor is very long, and Pip gave you only 3 blocks. Use repeat!','O corredor da floresta é muito comprido, e Pip lhe deu apenas 3 blocos. Use o repetir!'),
+       X('The sleigh is 8 squares ahead. Put the move block inside the repeat block and choose 8 times.','O trenó está 8 quadrados à frente. Coloque o bloco andar dentro do bloco repetir e escolha 8 vezes.'),
+       {map:['........E','#########'],start:[0,0,1],blocks:[...B_BASIC,'take','repeat'],limit:3,ref:P([rep(8,[mv()])])}),
+    Lv(X('Presents along the way','Presentes no caminho'),
+       X('Presents are scattered along the trail. Santa must pick up all of them before reaching the sleigh.','Há presentes espalhados pela trilha. O Papai Noel precisa pegar todos antes de chegar ao trenó.'),
+       X('Look for the pattern: move, move, pick up. It happens 4 times. Then one step remains to the sleigh.','Procure o padrão: andar, andar, pegar presente. Ele acontece 4 vezes. Depois falta um passo até o trenó.'),
+       {map:['..G.G.G.GE','##########'],start:[0,0,1],collect:true,blocks:[...B_BASIC,'take','repeat'],limit:6,ref:P([rep(4,[mv(),mv(),tk()]),mv()])}),
+    Lv(X('Clearing with four corners','Clareira dos quatro cantos'),
+       X('The presents landed in the corners of the clearing, around a frozen lake.','Os presentes caíram nos cantos da clareira, em volta de um lago congelado.'),
+       X('The pattern is: move, move, pick up, turn right. Repeat it 3 times and then take one step to the sleigh.','O padrão é: andar, andar, pegar presente, virar à direita. Repita 3 vezes e depois dê um passo até o trenó.'),
+       {map:['#####','#..G#','#E~.#','#G.G#','#####'],start:[1,1,1],collect:true,blocks:[...B_BASIC,'take','repeat'],limit:8,ref:P([rep(3,[mv(),mv(),tk(),rt()]),mv()])}),
+    Lv(X('Staircase of presents','Escada de presentes'),
+       X('Every step of the staircase has a present waiting.','Cada degrau da escada tem um presente à espera.'),
+       X('The pattern for each step is: move, turn right, move, pick up, turn left. Repeat 4 times and take one last step.','O padrão de cada degrau é: andar, virar à direita, andar, pegar presente, virar à esquerda. Repita 4 vezes e dê um último passo.'),
+       {map:['####E','###.G','##.G#','#.G##','.G###','.####'],start:[0,5,0],collect:true,blocks:[...B_BASIC,'take','repeat'],limit:8,ref:P([rep(4,[mv(),rt(),mv(),tk(),lf()]),mv()])}),
+    Lv(X('Forest challenge','Desafio da floresta'),
+       X('The trail is shaped like a U and full of presents. Combine several loops!','A trilha tem formato de U e está cheia de presentes. Combine vários laços!'),
+       X('Use three loops, one for each section of the trail, and turn right between them. In each section the pattern is move and pick up.','Use três laços, um para cada trecho da trilha, e vire à direita entre eles. Em cada trecho o padrão é andar e pegar.'),
+       {map:['.GGGGG','#####G','EGGGGG'],start:[0,0,1],collect:true,blocks:[...B_BASIC,'take','repeat'],limit:14,ref:P([rep(5,[mv(),tk()]),rt(),rep(2,[mv(),tk()]),rt(),rep(4,[mv(),tk()]),mv()])}),
+    Lv(X('Piles in the clearing','Pilhas na clareira'),
+       X('The wind built piles of three presents at the corners of a square. Pip warns: "Each pick up takes only one present, so a pile needs a loop too!"','O vento formou pilhas de três presentes nos cantos de um quadrado. Pip avisa: "Cada pegar leva apenas um presente, então uma pilha também precisa de um laço!"'),
+       X('Inside the big loop, use one loop to walk two squares and another to pick up three times. Then turn right. Repeat 4 times and finish with one step to the sleigh.','Dentro do laço grande, use um laço para andar dois quadrados e outro para pegar três vezes. Depois vire à direita. Repita 4 vezes e termine com um passo até o trenó.'),
+       Object.assign(auto(P([rep(4,[rep(2,[mv()]),rep(3,[tk()]),rt()]),mv()]),1),{collect:true,blocks:[...B_BASIC,'take','repeat'],limit:7})),
+    Lv(X('The great snowfall','A grande nevasca'),
+       X('A great snowfall buried presents in piles of five and of three. Only nested loops will fit within your block limit.','Uma grande nevasca soterrou presentes em pilhas de cinco e de três. Somente laços aninhados cabem no seu limite de blocos.'),
+       X('Repeat twice: move 4, pick up 5 times, turn right, move 2, pick up 3 times, turn right. Then take one step to the sleigh.','Repita duas vezes: andar 4, pegar 5 vezes, virar à direita, andar 2, pegar 3 vezes, virar à direita. Depois dê um passo até o trenó.'),
+       Object.assign(auto(P([rep(2,[rep(4,[mv()]),rep(5,[tk()]),rt(),rep(2,[mv()]),rep(3,[tk()]),rt()]),mv()]),1),{collect:true,blocks:[...B_BASIC,'take','repeat'],limit:12}))
+  ]
+});
+
+PHASES.push({
+  name:X('Elf Village','Vila dos Duendes'),
+  concept:X('Nested loops and deliveries','Laços aninhados e entregas'),
+  color:'#1565c0',newBlocks:['give'],
+  chapter:{
+    title:X('Chapter 3: The Elf Village','Capítulo 3: A Vila dos Duendes'),
+    text:[
+      X('Behind the snowy hills lies the Elf Village. Every house has a lantern in the window and a little elf waiting at the door.',
+        'Atrás das colinas nevadas fica a Vila dos Duendes. Cada casa tem uma lanterna na janela e um pequeno duende esperando na porta.'),
+      X('The Elder Elf explains: "Some families are large. A house marked with a number needs that many presents! Careful planning will help you deliver them all."',
+        'A Anciã dos Duendes explica: "Algumas famílias são grandes. Uma casa marcada com um número precisa de tantos presentes quanto ele indica! Um bom planejamento ajudará você a entregar tudo."')
+    ],
+    end:[
+      X('Every lantern in the village glows brighter. The elves sing a carol as Santa waves goodbye.',
+        'Todas as lanternas da vila brilham mais forte. Os duendes entoam uma canção natalina enquanto o Papai Noel acena em despedida.'),
+      X('Pip unfolds the old map: "The next stretch is the Reindeer Road. It has no signs, so Santa will have to decide for himself which way to go!"',
+        'Pip desdobra o mapa antigo: "O próximo trecho é a Estrada das Renas. Ela não tem placas, então o Papai Noel terá de decidir sozinho para que lado ir!"')
+    ]
+  },
+  intro:[
+    X('Now Santa delivers presents! The deliver present block only works when he is standing on a house and has a present in the bag.','Agora o Papai Noel entrega presentes! O bloco entregar presente só funciona quando ele está em cima de uma casa e tem presente na sacola.'),
+    X('Some houses need more than one present. The number on the house shows how many presents it still needs, and each deliver present block leaves only one.','Algumas casas precisam de mais de um presente. O número na casa mostra quantos presentes ainda faltam, e cada bloco entregar presente deixa apenas um.'),
+    X('You can put a repeat inside another repeat. This is called a nested loop, or a loop inside a loop.','Você pode colocar um repetir dentro de outro repetir. Isso se chama laço aninhado, ou laço dentro de laço.'),
+    X('Think of it like this: the outer loop counts the laps, and the inner loop counts the steps of each side.','Pense assim: o laço de fora conta as voltas, e o laço de dentro conta os passos de cada lado.')
+  ],
+  example:X('To walk around a square: repeat 4 times: [repeat 3 times: move] and turn. The inner loop makes one side; the outer loop repeats that side four times.','Para percorrer um quadrado: repetir 4 vezes: [repetir 3 vezes: andar] e virar. O laço de dentro faz um lado; o de fora repete esse lado quatro vezes.'),
+  levels:[
+    Lv(X('Express delivery','Entrega expressa'),
+       X('Pick up the present lying on the path and deliver it to the house. Then continue to the sleigh.','Pegue o presente que está no caminho e entregue na casa. Depois siga até o trenó.'),
+       X('Right order: move, pick up, move to the house, deliver, and move to the sleigh.','Ordem certa: andar, pegar presente, andar até a casa, entregar presente e andar até o trenó.'),
+       {map:['.G..H.E','#######'],start:[0,0,1],deliver:true,blocks:[...B_BASIC,'take','give','repeat'],ref:P([mv(),tk(),mv(),mv(),mv(),gv(),mv(),mv()])}),
+    Lv(X('Street of three houses','Rua das três casas'),
+       X('Three presents wait on the street and three houses wait for them. Use loops to save blocks.','Três presentes esperam na rua e três casas esperam por eles. Use laços para economizar blocos.'),
+       X('First repeat 3 times: move and pick up. Then repeat 3 times: move, move, deliver. Finally, take one step to the sleigh.','Primeiro repita 3 vezes: andar e pegar. Depois repita 3 vezes: andar, andar, entregar. Por fim, dê um passo até o trenó.'),
+       {map:['.GGG.H.H.HE','###########'],start:[0,0,1],deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:9,ref:P([rep(3,[mv(),tk()]),rep(3,[mv(),mv(),gv()]),mv()])}),
+    Lv(X('Around the block','Volta no quarteirão'),
+       X('Santa starts at a corner house with 4 presents in his bag. Deliver one present at each corner of the block.','O Papai Noel começa em uma casa da esquina com 4 presentes na sacola. Entregue um presente em cada esquina do quarteirão.'),
+       X('Each side of the block has 3 steps. Repeat 4 times: move 3 squares (a repeat inside a repeat), deliver, and turn right.','Cada lado do quarteirão tem 3 passos. Repita 4 vezes: andar 3 quadrados (um repetir dentro de outro repetir), entregar e virar à direita.'),
+       {map:['######','#H..H#','#.##.#','#.##.#','#H..H#','######'],start:[1,1,1],bag:4,deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:6,ref:P([rep(4,[rep(3,[mv()]),gv(),rt()])])}),
+    Lv(X('Houses on the other side','Casas do outro lado'),
+       X('The houses stand on one side of the street. Santa must hop to each door and return to the street.','As casas ficam em um dos lados da rua. O Papai Noel precisa dar um pulinho até a porta de cada uma e voltar para a rua.'),
+       X('For each house: move, move, turn left, move, deliver, turn right twice, move, turn left. Repeat 3 times and then take one step to the sleigh.','Para cada casa: andar, andar, virar à esquerda, andar, entregar, virar à direita duas vezes, andar, virar à esquerda. Repita 3 vezes e depois dê um passo até o trenó.'),
+       {map:['########','#.H.H.H#','.......E'],start:[0,2,1],bag:3,deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:12,ref:P([rep(3,[mv(),mv(),lf(),mv(),gv(),rt(),rt(),mv(),lf()]),mv()])}),
+    Lv(X('Great block challenge','Desafio do grande quarteirão'),
+       X('An enormous block with eight houses. Loops inside loops inside loops! Can you do it with just 7 blocks?','Um quarteirão enorme, com oito casas. Laços dentro de laços dentro de laços! Você consegue com apenas 7 blocos?'),
+       X('Each side has two houses, 3 steps apart. Repeat 4 times: [repeat 2 times: [repeat 3 times: move] and deliver] and turn right.','Cada lado tem duas casas, com 3 passos entre elas. Repetir 4 vezes: [repetir 2 vezes: [repetir 3 vezes: andar] e entregar] e virar à direita.'),
+       {map:['#########','#H..H..H#','#.#####.#','#.#####.#','#H#####H#','#.#####.#','#.#####.#','#H..H..H#','#########'],start:[1,1,1],bag:8,deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:7,ref:P([rep(4,[rep(2,[rep(3,[mv()]),gv()]),rt()])])}),
+    Lv(X('Fair shares','Partilha justa'),
+       X('Piles of three presents wait at the corners of a plaza, and the house in the middle of each side needs three presents. Pip says: "Pick up three, walk two, deliver three!"','Pilhas de três presentes esperam nos cantos de uma praça, e a casa no meio de cada lado precisa de três presentes. Pip diz: "Pegue três, ande dois, entregue três!"'),
+       X('Repeat 4 times: pick up 3 times, move 2, deliver 3 times, move 2, turn right. Use loops inside the big loop. Finish with one step to the sleigh.','Repita 4 vezes: pegar 3 vezes, andar 2, entregar 3 vezes, andar 2, virar à direita. Use laços dentro do laço grande. Termine com um passo até o trenó.'),
+       Object.assign(auto(P([rep(4,[rep(3,[tk()]),rep(2,[mv()]),rep(3,[gv()]),rep(2,[mv()]),rt()]),mv()]),1),{collect:true,deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:11})),
+    Lv(X('The great delivery','A grande entrega'),
+       X('The village\'s busiest night: houses that need two and three presents, and piles of five. Pip sighs: "Santa can only manage this with loops inside loops."','A noite mais movimentada da vila: casas que precisam de dois e de três presentes, e pilhas de cinco. Pip suspira: "O Papai Noel só dá conta disso com laços dentro de laços."'),
+       X('Repeat 3 times: pick up 5 times, move, deliver 2 times, move, deliver 3 times, move, turn right.','Repita 3 vezes: pegar 5 vezes, andar, entregar 2 vezes, andar, entregar 3 vezes, andar, virar à direita.'),
+       Object.assign(auto(P([rep(3,[rep(5,[tk()]),mv(),rep(2,[gv()]),mv(),rep(3,[gv()]),mv(),rt()])]),1),{collect:true,deliver:true,blocks:[...B_BASIC,'take','give','repeat'],limit:11}))
+  ]
+});
+
+const C4=['on_present','on_house','front_clear','front_blocked','right_clear','left_clear'];
+PHASES.push({
+  name:X('Reindeer Road','Estrada das Renas'),
+  concept:X('Conditions and sensors','Condições e sensores'),
+  color:'#6a1b9a',newBlocks:['until','if','while'],
+  chapter:{
+    title:X('Chapter 4: The Reindeer Road','Capítulo 4: A Estrada das Renas'),
+    text:[
+      X('The road to the towns twists through the mountains. Fog hides the path, and the reindeer Comet and Blitzen wait at every crossroads, unsure where to turn.',
+        'A estrada até as cidades serpenteia pelas montanhas. A neblina esconde o caminho, e as renas Cometa e Relâmpago esperam em cada encruzilhada, sem saber para onde virar.'),
+      X('Pip hands Santa a pair of magic goggles: "They are sensors! They tell you whether the path ahead is clear, whether a house is waiting, or whether a pile of presents lies at your feet. Ask the right question, and the road will answer."',
+        'Pip entrega ao Papai Noel um par de óculos mágicos: "São sensores! Eles dizem se o caminho à frente está livre, se há uma casa esperando ou se há uma pilha de presentes aos seus pés. Faça a pergunta certa, e a estrada responde."')
+    ],
+    end:[
+      X('The fog lifts. At the end of the road, the lights of the town twinkle like stars fallen on the snow.',
+        'A neblina se dissipa. No fim da estrada, as luzes da cidade cintilam como estrelas caídas na neve.'),
+      X('Pip whispers: "This is the most important delivery of the year. The route through town is long, and Santa will need routines to stay organized."',
+        'Pip sussurra: "Esta é a entrega mais importante do ano. O percurso pela cidade é longo, e o Papai Noel precisará de rotinas para se manter organizado."')
+    ]
+  },
+  intro:[
+    X('A program can make decisions! The if, then, else block asks a question whose answer is yes or no.','Um programa pode tomar decisões! O bloco se, então, senão faz uma pergunta cuja resposta é sim ou não.'),
+    X('If the answer is yes, Santa runs the blocks in then. If it is no, he runs the blocks in else. The question is chosen from the list inside the block.','Se a resposta for sim, o Papai Noel executa os blocos do então. Se for não, executa os blocos do senão. A pergunta é escolhida na lista dentro do bloco.'),
+    X('The repeat until reaching the sleigh block repeats everything inside it until Santa is on the sleigh, with no need to count steps. The while block repeats as long as its question has the answer yes.','O bloco repetir até chegar no trenó repete tudo o que está dentro dele até o Papai Noel estar em cima do trenó, sem precisar contar passos. O bloco enquanto repete enquanto a resposta da pergunta for sim.'),
+    X('With decisions and loops that check conditions, a single program can solve different paths.','Com decisões e laços que verificam condições, um único programa resolve caminhos diferentes.')
+  ],
+  example:X('If it is raining, I take an umbrella; else, I leave without it. While the soup is cold, I keep stirring. Each decision depends on a question with a yes or no answer.','Se estiver chovendo, levo guarda-chuva; senão, saio sem ele. Enquanto a sopa estiver fria, continuo mexendo. Cada decisão depende de uma pergunta com resposta sim ou não.'),
+  levels:[
+    Lv(X('Staircase to the sleigh','Escada até o trenó'),
+       X('Use the new repeat until reaching the sleigh block. It repeats until Santa is on the sleigh, so there is no need to count steps.','Use o novo bloco repetir até chegar no trenó. Ele repete até o Papai Noel estar em cima do trenó, sem contar degraus.'),
+       X('Inside repeat until reaching the sleigh, place the pattern of one step: move, turn right, move, turn left.','Dentro do repetir até chegar no trenó, coloque o padrão do degrau: andar, virar à direita, andar, virar à esquerda.'),
+       {map:['#####.E','####..#','###..##','##..###','#..####','..#####','.######'],start:[0,6,0],blocks:[...B_BASIC,'repeat','until'],limit:6,ref:P([until([mv(),rt(),mv(),lf()])])}),
+    Lv(X('Present here?','Há presente aqui?'),
+       X('Some squares of the trail have a present and others do not. Santa has to ask before picking up.','Alguns quadrados da trilha têm presente e outros não. O Papai Noel precisa perguntar antes de pegar.'),
+       X('Repeat until reaching the sleigh: move and, if standing on a present, pick it up. Without the question, the pick up block would cause an error on empty squares.','Repita até chegar no trenó: andar e, se estiver em cima de um presente, pegar presente. Sem a pergunta, o bloco pegar daria erro nos quadrados vazios.'),
+       {map:['.G.GG..G.E','##########'],start:[0,0,1],collect:true,blocks:[...B_BASIC,'take','repeat','until','if'],conds:['on_present','front_clear','front_blocked'],limit:5,ref:P([until([mv(),iff('on_present',[tk()])])])}),
+    Lv(X('Snowy spiral','Espiral nevada'),
+       X('The trail forms a spiral that winds inward. Santa only turns right when the way ahead ends.','A trilha forma uma espiral que vai para dentro. O Papai Noel só vira à direita quando o caminho à frente acaba.'),
+       X('Repeat until reaching the sleigh: if the path ahead is clear, move; else, turn right.','Repita até chegar no trenó: se o caminho à frente estiver livre, andar; senão, virar à direita.'),
+       {map:['.....','####.','..E#.','.###.','.....'],start:[0,0,1],blocks:[...B_BASIC,'repeat','until','if'],conds:['front_clear','front_blocked'],limit:5,ref:P([until([iff('front_clear',[mv()],[rt()])])])}),
+    Lv(X('Deliveries on the road','Entregas na estrada'),
+       X('The road bends both ways and has houses along it. The program must decide whether to move, turn right, or turn left.','A estrada faz curvas para os dois lados e tem casas pelo caminho. O programa precisa decidir se anda, vira à direita ou vira à esquerda.'),
+       X('Use an if inside an else. If the path ahead is clear, move. Else, if the right is clear, turn right. Else, turn left. Do not forget to ask whether there is a house.','Use um se dentro de um senão. Se o caminho à frente estiver livre, ande. Senão, se a direita estiver livre, vire à direita. Senão, vire à esquerda. Não se esqueça de perguntar se há uma casa.'),
+       {map:['..H....','######.','.....H.','H######','...H...','######H','E...H..'],start:[0,0,1],bag:6,deliver:true,blocks:[...B_BASIC,'give','repeat','until','if'],conds:['front_clear','front_blocked','right_clear','left_clear','on_house'],limit:9,ref:P([until([iff('on_house',[gv()]),iff('front_clear',[mv()],[iff('right_clear',[rt()],[lf()])])])])}),
+    Lv(X('Double spiral challenge','Desafio da espiral dupla'),
+       X('First Santa collects presents on the outer trail, then delivers to the houses on the inner trail, until reaching the sleigh in the center.','Primeiro o Papai Noel recolhe presentes na trilha de fora; depois entrega nas casas da trilha de dentro, até chegar ao trenó no centro.'),
+       X('In each repetition, ask three questions in this order: is there a present here? is there a house waiting here? is the path ahead clear? Then move or turn right.','Em cada repetição, faça três perguntas, nesta ordem: há presente aqui? há uma casa esperando aqui? o caminho à frente está livre? Depois ande ou vire à direita.'),
+       {map:['...G.....','########.','....H..#.','.#####.#G','.#..E#H#.','G#H###.#.','.#.H...#.','.#######.','.....G...'],start:[0,0,1],collect:true,deliver:true,blocks:[...B_BASIC,'take','give','repeat','until','if'],conds:['on_present','on_house','front_clear','front_blocked'],limit:10,ref:P([until([iff('on_present',[tk()]),iff('on_house',[gv()]),iff('front_clear',[mv()],[rt()])])])}),
+    Lv(X('Piles and big families','Pilhas e famílias grandes'),
+       X('Piles of different sizes and houses with different needs line the road. Pip smiles: "Santa does not know how many there are, but the while block does not need to!"','Pilhas de tamanhos diferentes e casas com necessidades diferentes se alinham ao longo da estrada. Pip sorri: "O Papai Noel não sabe quantos são, mas o bloco enquanto não precisa saber!"'),
+       X('Repeat until reaching the sleigh: while there is a present here, pick up; while a house is waiting here, deliver; then move.','Repita até chegar no trenó: enquanto houver presente aqui, pegar; enquanto uma casa estiver esperando aqui, entregar; depois andar.'),
+       {map:['QP..35..E','#########'],start:[0,0,1],collect:true,deliver:true,blocks:[...B_BASIC,'take','give','until','while'],conds:['on_present','on_house','front_clear'],limit:6,ref:P([until([whl('on_present',[tk()]),whl('on_house',[gv()]),mv()])])}),
+    Lv(X('Lost in the fog','Perdido na neblina'),
+       X('A thick fog hides the whole map: this is a maze. Pip suggests an old trick: keep your right hand always touching the wall.','Uma neblina espessa esconde o mapa inteiro: é um labirinto. Pip sugere um truque antigo: mantenha a mão direita sempre encostada na parede.'),
+       X('Repeat until reaching the sleigh: if the right is clear, turn right and move; else, if the path ahead is clear, move; else, turn left.','Repita até chegar no trenó: se a direita estiver livre, vire à direita e ande; senão, se o caminho à frente estiver livre, ande; senão, vire à esquerda.'),
+       {map:['#############','#.........#.#','#########.#.#','#.......#.#.#','#.#####.#.#.#','#...#E..#...#','#.#.#######.#','#.#.........#','#############'],start:[1,1,1],blocks:[...B_BASIC,'until','if'],conds:['front_clear','right_clear','left_clear'],limit:7,
+        ref:P([until([iff('right_clear',[rt(),mv()],[iff('front_clear',[mv()],[lf()])])])])})
+  ]
+});
+
+const C5=['on_present','on_house','front_clear','front_blocked','right_clear','left_clear','house_left','house_right','bag_has','bag_empty','not_at_goal'];
+const ALL5=[...B_BASIC,'take','give','repeat','until','while','if','call'];
+const RHR=()=>iff('right_clear',[rt(),mv()],[iff('front_clear',[mv()],[lf()])]);
+PHASES.push({
+  name:X('Christmas Night','Noite de Natal'),
+  concept:X('Routines (functions)','Rotinas (funções)'),
+  color:'#9a6b00',newBlocks:['call'],
+  chapter:{
+    title:X('Chapter 5: Christmas Night','Capítulo 5: A Noite de Natal'),
+    text:[
+      X('It is almost midnight. Santa reaches the sleeping town, where every window hides a child dreaming of morning. There are so many houses that no one could remember every step.',
+        'Quase meia-noite. O Papai Noel chega à cidade adormecida, onde cada janela esconde uma criança sonhando com a manhã. São tantas casas que ninguém conseguiria lembrar todos os passos.'),
+      X('Pip pulls out a golden notebook: "Write the steps for one house only once, give them a name, and call that name whenever you need it. That is what a routine does!"',
+        'Pip tira um caderno dourado: "Escreva os passos de uma casa apenas uma vez, dê um nome a eles e chame esse nome sempre que precisar. É isso que uma rotina faz!"')
+    ],
+    end:[
+      X('The last present is delivered just as the church bells strike midnight. Snow glitters under the moon, and Santa laughs so loudly that the reindeer join in.',
+        'O último presente é entregue no exato momento em que os sinos da igreja anunciam a meia-noite. A neve cintila sob a lua, e o Papai Noel ri tão alto que as renas o acompanham.'),
+      X('Pip bows deeply: "You taught Santa to think like a programmer. Merry Christmas!"',
+        'Pip faz uma grande reverência: "Você ensinou o Papai Noel a pensar como quem programa. Feliz Natal!"')
+    ]
+  },
+  intro:[
+    X('A routine is a group of blocks with a name. You build it once and use it as many times as you need.','Uma rotina é um grupo de blocos com um nome. Você a monta uma vez e a usa quantas vezes precisar.'),
+    X('There are two areas here: the main program and the Elf Routine. Build the routine blocks and use the run routine block in the main program.','Aqui existem duas áreas: o programa principal e a Rotina do Duende. Monte os blocos da rotina e use o bloco executar rotina no programa principal.'),
+    X('Programmers use routines to break a big problem into small parts and to avoid repeating the same work.','Programadores usam rotinas para dividir um problema grande em partes pequenas e não repetir o mesmo trabalho.'),
+    X('You also have new sensors: they tell whether a house is waiting beside the path, whether the bag has presents, and whether Santa has not yet reached the sleigh.','Você também tem sensores novos: eles avisam se há uma casa esperando ao lado do caminho, se a sacola tem presentes e se o Papai Noel ainda não chegou ao trenó.')
+  ],
+  example:X('A hot chocolate recipe is a routine. At the party you only say: make hot chocolate. Nobody has to explain all the steps again.','A receita de chocolate quente é uma rotina. Na festa, você só diz: fazer chocolate quente. Ninguém precisa explicar todos os passos de novo.'),
+  levels:[
+    Lv(X('My first routine','Minha primeira rotina'),
+       X('The houses are on one side of the street, at different places. Create a routine that delivers a present to one house and returns to the street.','As casas ficam em um dos lados da rua, em lugares diferentes. Crie uma rotina que entrega o presente em uma casa e volta para a rua.'),
+       X('Routine: turn left, move, deliver, turn right twice, move, turn left. In the main program, walk to each house and run the routine.','Rotina: virar à esquerda, andar, entregar, virar à direita duas vezes, andar, virar à esquerda. No programa principal, ande até cada casa e execute a rotina.'),
+       {map:['########','#H..H.H#','.......E'],start:[0,2,1],bag:3,deliver:true,blocks:[...B_BASIC,'give','repeat','call'],limit:18,needCall:true,
+        ref:P([mv(),call(),rep(3,[mv()]),call(),rep(2,[mv()]),call(),mv()],[lf(),mv(),gv(),rt(),rt(),mv(),lf()])}),
+    Lv(X('Elf staircase','Escada do Duende'),
+       X('The elves built a staircase that goes up and down, with a house on every step. Use a routine for the step.','Os duendes construíram uma escada que sobe e desce, com uma casa em cada degrau. Use uma rotina para o degrau.'),
+       X('Step routine: move, turn right, move, deliver, turn left. Run the routine 4 times to go up, turn right, run it 4 more times to go down, and take one last step.','Rotina do degrau: andar, virar à direita, andar, entregar, virar à esquerda. Execute a rotina 4 vezes para subir, vire à direita, execute mais 4 vezes para descer e dê um último passo.'),
+       {map:['###.H.####','##.H#H.###','#.H###H.##','.H#####H.#','.#######HE'],start:[0,4,0],bag:8,deliver:true,blocks:[...B_BASIC,'give','repeat','call'],limit:11,needCall:true,
+        ref:P([rep(4,[call()]),rt(),rep(4,[call()]),mv()],[mv(),rt(),mv(),gv(),lf()])}),
+    Lv(X('House sensor','Sensor de casas'),
+       X('Now Santa has a sensor: he knows when a house is waiting on his left. Use the delivery routine and the sensor to cover the whole street.','Agora o Papai Noel tem um sensor: ele sabe quando há uma casa esperando à esquerda. Use a rotina de entrega e o sensor para percorrer a rua inteira.'),
+       X('Repeat until reaching the sleigh: if there is a house on the left, run the routine. Then move. The routine is the same as in the first mission of this phase.','Repita até chegar no trenó: se houver uma casa à esquerda, execute a rotina. Depois, ande. A rotina é a mesma da primeira missão desta fase.'),
+       {map:['##########','##HH#HH#H#','.........E'],start:[0,2,1],bag:5,deliver:true,blocks:[...B_BASIC,'give','repeat','until','if','call'],conds:['house_left','house_right','front_clear'],limit:12,needCall:true,
+        ref:P([until([iff('house_left',[call()]),mv()])],[lf(),mv(),gv(),rt(),rt(),mv(),lf()])}),
+    Lv(X('Both sides of the street','Dos dois lados da rua'),
+       X('Now there are houses on both sides of the street. The same routine works for both sides: just face the right way first.','Agora há casas dos dois lados da rua. A mesma rotina serve para os dois lados: basta virar para o lado certo antes.'),
+       X('For a house on the right, turn right twice (to face backward), run the routine, and turn right twice again to face forward. Use two sensors.','Para uma casa à direita, vire duas vezes à direita (para olhar para trás), execute a rotina e vire duas vezes à direita de novo para olhar para a frente. Use dois sensores.'),
+       {map:['#########','#H##H#H##','........E','##H#H##H#','#########'],start:[0,2,1],bag:6,deliver:true,blocks:[...B_BASIC,'give','repeat','until','if','call'],conds:['house_left','house_right','front_clear'],limit:18,needCall:true,
+        ref:P([until([iff('house_left',[call()]),iff('house_right',[rt(),rt(),call(),rt(),rt()]),mv()])],[lf(),mv(),gv(),rt(),rt(),mv(),lf()])}),
+    Lv(X('The great night','A grande noite'),
+       X('It is Christmas night! Santa must collect six presents and deliver them to six houses along the path that winds through the town. Create a routine that takes care of presents and houses at every step, and a program that follows the trail.','É a noite de Natal! O Papai Noel precisa recolher seis presentes e entregar em seis casas ao longo do caminho que serpenteia pela cidade. Crie uma rotina que cuide dos presentes e das casas a cada passo e um programa que siga a trilha.'),
+       X('Routine: if standing on a present, pick it up; if standing on a house that is waiting, deliver. Program: repeat until reaching the sleigh: run the routine; if the path ahead is clear, move; else, if the right is clear, turn right; else, turn left.','Rotina: se estiver em cima de um presente, pegar; se estiver em uma casa que está esperando, entregar. Programa: repetir até chegar no trenó: executar rotina; se o caminho à frente estiver livre, andar; senão, se a direita estiver livre, virar à direita; senão, virar à esquerda.'),
+       {map:['..G..G..G..','##########G','##.G...G...','##.########','##..H..H.##','########H##','####..H..##','####H######','E.H..######'],start:[0,0,1],collect:true,deliver:true,blocks:[...B_BASIC,'take','give','repeat','until','if','call'],conds:['on_present','on_house','front_clear','right_clear','left_clear'],limit:12,needCall:true,
+        ref:P([until([call(),iff('front_clear',[mv()],[iff('right_clear',[rt()],[lf()])])])],[iff('on_present',[tk()]),iff('on_house',[gv()])])}),
+    Lv(X('Deliveries in the snow maze','Entregas no labirinto de neve'),
+       X('A maze of snow with piles and houses that need different amounts. Combine everything: the right-hand rule, loops that check conditions, and a routine for the presents.','Um labirinto de neve com pilhas e casas que precisam de quantidades diferentes. Combine tudo: a regra da mão direita, laços que verificam condições e uma rotina para os presentes.'),
+       X('Routine: while there is a present here, pick up; while a house is waiting here, deliver. Program: repeat until reaching the sleigh: run the routine, then follow the wall with the right-hand rule.','Rotina: enquanto houver presente aqui, pegar; enquanto uma casa estiver esperando aqui, entregar. Programa: repetir até chegar no trenó: executar rotina e depois seguir a parede com a regra da mão direita.'),
+       {map:['###########','#.....#...#','#####P###.#','#.#...#...#','#H#.###.#.#','#G#.#...#.#','#2#.#.###.#','#.H...#E..#','###########'],start:[1,1,1],collect:true,deliver:true,blocks:ALL5,conds:C5,limit:14,needCall:true,
+        ref:P([until([call(),RHR()])],[whl('on_present',[tk()]),whl('on_house',[gv()])])}),
+    Lv(X('The grand finale','O grande final'),
+       X('The biggest maze of the night! Sixteen presents, five houses, and one last chance to show Pip everything you know. When the sleigh is reached, Christmas is saved.','O maior labirinto da noite! Dezesseis presentes, cinco casas e uma última chance de mostrar a Pip tudo o que você sabe. Quando o trenó for alcançado, o Natal estará salvo.'),
+       X('The same plan as in the previous mission works here. Test it and, if it fails, watch which block is highlighted in red.','O mesmo plano da missão anterior funciona aqui. Teste-o e, se falhar, observe qual bloco ficou destacado em vermelho.'),
+       {map:['###############','#.Q..P..#.....#','#######.#.###.#','#...5.#...#...#','#3###.#####Q###','#...#.#...#.#.#','#.#.#.#.#.#P#.#','#.#.#E#.#2#.#.#','#.#.###.#3#.#.#','#.#.....#.3...#','###############'],start:[1,1,1],collect:true,deliver:true,blocks:ALL5,conds:C5,limit:12,needCall:true,
+        ref:P([until([call(),RHR()])],[whl('on_present',[tk()]),whl('on_house',[gv()])])})
+  ]
+});
+
+const STORY={
+  title:X('The Story of Christmas Night','A história da Noite de Natal'),
+  prologue:[
+    X('Long ago, at the top of the world, a village of elves worked all year to make presents for children everywhere. Their leader, Santa Claus, had one rule: every present must arrive on Christmas night.',
+      'Há muito tempo, no topo do mundo, uma vila de duendes trabalhava o ano inteiro para fazer presentes para as crianças de todo o planeta. O líder deles, o Papai Noel, tinha uma regra: todo presente deve chegar na noite de Natal.'),
+    X("This year, a great blizzard hit the North Pole just before the big night. Santa's enchanted sleigh is ready, but the way is full of snow, trees, and mazes.",
+      'Neste ano, uma grande tempestade de neve atingiu o Polo Norte pouco antes da grande noite. O trenó encantado do Papai Noel está pronto, mas o caminho está cheio de neve, árvores e labirintos.'),
+    X('Pip, a very small and very curious elf, believes in a secret: Santa can follow any path if someone gives him exact instructions. That someone is you, the person who programs Christmas!',
+      'Pip, um duende muito pequeno e muito curioso, acredita em um segredo: o Papai Noel consegue seguir qualquer caminho se alguém lhe der instruções exatas. Esse alguém é você, a pessoa que programa o Natal!')
+  ],
+  epilogue:[
+    X('Morning comes to the sleeping towns. Children wake up, run to the windows, and find presents under the trees, delivered by a path that someone wrote, block by block.',
+      'A manhã chega às cidades adormecidas. As crianças acordam, correm para as janelas e encontram presentes debaixo das árvores, entregues por um caminho que alguém escreveu, bloco por bloco.'),
+    X('Far away, Santa and Pip share hot chocolate beside the sleigh. "Do you know the best part?" asks Pip. "Next year the sleigh will already know the way, because you taught it." Merry Christmas, young programmer!',
+      'Muito longe dali, o Papai Noel e Pip tomam chocolate quente ao lado do trenó. "Sabe qual é a melhor parte?", pergunta Pip. "No próximo ano o trenó já saberá o caminho, porque você o ensinou." Feliz Natal, estudante!')
+  ]
+};
+
+const LEVELS=[];
+PHASES.forEach((ph,pi)=>ph.levels.forEach((L,li)=>{
+  L.id=(pi+1)+'-'+(li+1);L.phase=pi;L.index=li;
+  L.conds=L.conds||[];L.bag=L.bag||0;
+  for(let y=0;y<L.map.length;y++)for(let x=0;x<L.map[0].length;x++) if(L.map[y][x]==='E') L.goal=[x,y];
+  L.par=countBlocks(L.ref.main)+countBlocks(L.ref.proc);
+  LEVELS.push(L);
+}));
+</script>
+
+<!-- ================= INTERFACE ================= -->
+<script id="ui">
+/* ---------- language (always starts in English; Portuguese is optional) ---------- */
+let lang='en';
+const S={
+en:{
+title:'Christmas Blocks',
+other_lang:'Português',
+back_map:'Back to map',switch_student:'Switch student',clear_data:'Clear data',story_book:'Story book',
+stars_lbl:'{0} of {1} stars',time_lbl:'Time: {0}',
+storage_warn:'Warning: this browser does not allow saving data. Your progress will be lost when you close the page.',
+who:'Who is playing?',name_ph:'Type your name',name_aria:'Your name',start:'Start',name_toast:'Type your name to start.',
+continue_lbl:'Or continue where you stopped:',share_tip:'Tip: if several students use the same computer, each one should use a different name.',
+hero1:'Help Santa deliver every present by programming with blocks. There are {0} phases and {1} missions!',
+hero2:'Your progress is saved in this browser.',
+pchip:'{0} stars, {1} of {2} missions',
+done_lbl:'Missions completed: {0} of {1}',cert_locked:'Certificate (complete all {0} missions)',cert_btn:'View certificate',
+phase_title:'Phase {0}: {1}',concept_lbl:'Concept: {0}',learn:'Learn',
+mission_aria:'Mission {0}: {1}',locked_suffix:' (locked)',
+prof_unlock:'Teacher mode: unlock all missions',prof_lock:'Teacher mode: lock the missions again',
+cert_title:'Certificate of Mission Accomplished',cert_1:'This certificate is awarded to',
+cert_2:'for completing all {0} missions of Christmas Blocks and helping Santa deliver every present, while learning:',
+cert_stats:'Stars: {0} of {1}   |   Play time: {2}',print:'Print',locale:'en-US',
+clear_title:'Clear data',
+clear_body1:'Game data (names, stars, play time, and the programs you built) is saved only in this browser. Choose what you want to erase.',
+clear_body2:'Once erased, the data cannot be recovered.',
+clear_one:"Erase only {0}'s progress",clear_all:'Erase everything in this browser',cancel:'Cancel',confirm:'Confirm',
+sure_one:"Are you sure you want to erase {0}'s progress?",sure_all:'Are you sure you want to erase the data of all students in this browser?',
+yes_erase:'Yes, erase',back:'Back',erased:'Data erased.',
+new1:'New block in this phase:',new2:'New blocks in this phase:',example_lbl:'Example: ',got_it:"Got it, let's go!",
+cont:'Continue',begin:'Begin the adventure',close:'Close',
+prologue_title:'Prologue: The Great Blizzard',epilogue_title:'Epilogue: Christmas Morning',chapter_done:'Chapter complete!',
+book_empty:'Keep playing to unlock more of the story.',book_pro:'Prologue',book_epi:'Epilogue',
+badge:'Phase {0} · Mission {1}',
+sp_slow:'Slow speed',sp_normal:'Normal speed',sp_fast:'Fast speed',speed_aria:'Speed',
+run:'Run',stop:'Stop',restart:'Restart',hint:'Hint',clear_blocks:'Clear blocks',
+clear_blocks_title:'Clear the blocks?',clear_blocks_body:'All blocks in this mission will be removed.',yes_clear:'Yes, clear',
+hud_bag:n=>'Bag: '+n+(n===1?' present':' presents'),
+hud_gifts:'Presents on the map: {0}',hud_houses:'Presents delivered: {0} of {1}',
+hud_blocks:'Blocks used: {0}',hud_blocks_lim:'Blocks used: {0} of {1}',star_goal:'3 stars with up to {0} blocks',
+work_title:'Programming area',blocks_title:'Blocks',main_prog:'Main program',my_prog:'My program',routine_area:'Elf Routine (blocks to reuse)',
+ph_root:'Click a block in the list or drag it here',ph_inner:'drag or click here',
+pal_tip:'Click a block to place it in the area highlighted in yellow, or drag the block wherever you want. Use the arrows to change the order and the x to remove.',
+up:'Move block up',down:'Move block down',remove:'Remove block',repeat_aria:'How many times to repeat',cond_aria:'Question',
+times_word:'times',do_word:'do',then_word:'then',else_word:'else',
+running:'Santa is running the program...',
+empty:'Build the program first: click the blocks in the list to place them in the programming area.',
+need_call:'This mission asks you to use the Elf Routine. Build the routine and place the run routine block in the main program.',
+stopped:'Execution stopped. You can adjust the blocks and try again.',
+limit_toast:'Limit of {0} blocks in this mission. Use loops to save blocks!',
+call_self:'The routine cannot run itself. Use this block in the main program.',nest_self:'A block cannot be placed inside itself.',
+crash:'Oops! Santa bumped into an obstacle or the edge of the map. Check the path and try again.',
+take_none:'There is no present here to pick up. Santa can only pick up presents from the pile on the square where he is standing.',
+give_nohouse:'There is no house waiting for a present here. Santa must be standing on a house that still needs presents.',
+give_empty:'The bag is empty! Pick up a present before delivering.',
+loop:'The program is taking too long. Is there a loop that never ends? Check your blocks.',
+almost:'Almost there! ',
+miss_gifts:n=>n===1?'1 present is still on the map.':n+' presents are still on the map.',
+miss_houses:n=>n===1?'1 house still needs presents.':n+' houses still need presents.',
+miss_goal:'Santa must finish on the sleigh.',
+hint_prefix:' Hint: ',
+win_status:'Mission accomplished!',win_title:'Mission accomplished!',win_all:'You finished every mission!',
+star3:'Perfect! You used very few blocks.',star2:'Very good! You can use fewer blocks. Try again to earn the third star.',
+star1:'Mission complete! Try using fewer blocks, with loops or routines, to earn more stars.',
+win_detail:'You used {0} blocks. For 3 stars: up to {1} blocks. For 2 stars: up to {2} blocks.',
+next:'Next mission',improve:'Improve my stars',to_map:'Phase map',end_chapter:'Continue the story',
+conds:{front_clear:'the path ahead is clear',front_blocked:'there is an obstacle ahead',right_clear:'the right is clear',left_clear:'the left is clear',
+  on_present:'I am standing on a present',on_house:'I am standing on a house that is waiting',house_left:'a house is waiting on the left',house_right:'a house is waiting on the right',
+  bag_has:'the bag has presents',bag_empty:'the bag is empty',not_at_goal:'I have not reached the sleigh yet'},
+blocks:{
+  move:['move forward','Santa moves one square in the direction the yellow arrow points.'],
+  left:['turn left','Santa turns left without leaving the square.'],
+  right:['turn right','Santa turns right without leaving the square.'],
+  take:['pick up present','Puts into the bag one present from the pile on the square where Santa is standing.'],
+  give:['deliver present','Leaves one present at the house where Santa is standing. The bag must have a present.'],
+  repeat:['repeat','Repeats the blocks inside it as many times as you choose.'],
+  until:['repeat until reaching the sleigh','Repeats the blocks inside it until Santa is on the sleigh.'],
+  while:['while','Repeats the blocks inside it as long as the chosen question has the answer yes.'],
+  if:['if','Asks a question. If the answer is yes, runs the then part. If it is no, runs the else part.'],
+  call:['run routine','Runs all the blocks of the Elf Routine.']
+},
+pal_repeat:'repeat ... times',pal_if:'if ... then ... else',pal_while:'while ... do'
+},
+pt:{
+title:'Natal dos Blocos',
+other_lang:'English',
+back_map:'Voltar ao mapa',switch_student:'Trocar estudante',clear_data:'Limpar dados',story_book:'Livro da história',
+stars_lbl:'{0} de {1} estrelas',time_lbl:'Tempo: {0}',
+storage_warn:'Atenção: este navegador não permite salvar dados. O progresso será perdido ao fechar a página.',
+who:'Quem vai jogar?',name_ph:'Digite seu nome',name_aria:'Seu nome',start:'Começar',name_toast:'Digite seu nome para começar.',
+continue_lbl:'Ou continue de onde parou:',share_tip:'Dica: se vários estudantes usam o mesmo computador, cada um deve usar um nome diferente.',
+hero1:'Ajude o Papai Noel a entregar todos os presentes programando com blocos. São {0} fases e {1} missões!',
+hero2:'Seu progresso fica salvo neste navegador.',
+pchip:'{0} estrelas, {1} de {2} missões',
+done_lbl:'Missões concluídas: {0} de {1}',cert_locked:'Certificado (conclua as {0} missões)',cert_btn:'Ver certificado',
+phase_title:'Fase {0}: {1}',concept_lbl:'Conceito: {0}',learn:'Aprender',
+mission_aria:'Missão {0}: {1}',locked_suffix:' (bloqueada)',
+prof_unlock:'Modo professor: liberar todas as missões',prof_lock:'Modo professor: bloquear as missões novamente',
+cert_title:'Certificado de Missão Cumprida',cert_1:'Este certificado é concedido a',
+cert_2:'por concluir as {0} missões do Natal dos Blocos e ajudar o Papai Noel a entregar todos os presentes, aprendendo:',
+cert_stats:'Estrelas: {0} de {1}   |   Tempo de jogo: {2}',print:'Imprimir',locale:'pt-BR',
+clear_title:'Limpar dados',
+clear_body1:'Os dados do jogo (nomes, estrelas, tempo de jogo e programas montados) ficam salvos somente neste navegador. Escolha o que deseja apagar.',
+clear_body2:'Depois de apagados, os dados não podem ser recuperados.',
+clear_one:'Apagar somente o progresso de {0}',clear_all:'Apagar tudo neste navegador',cancel:'Cancelar',confirm:'Confirmar',
+sure_one:'Tem certeza de que deseja apagar o progresso de {0}?',sure_all:'Tem certeza de que deseja apagar os dados de todos os estudantes neste navegador?',
+yes_erase:'Sim, apagar',back:'Voltar',erased:'Dados apagados.',
+new1:'Bloco novo desta fase:',new2:'Blocos novos desta fase:',example_lbl:'Exemplo: ',got_it:'Entendi, vamos lá!',
+cont:'Continuar',begin:'Começar a aventura',close:'Fechar',
+prologue_title:'Prólogo: a grande tempestade',epilogue_title:'Epílogo: a manhã de Natal',chapter_done:'Capítulo concluído!',
+book_empty:'Continue jogando para desbloquear mais partes da história.',book_pro:'Prólogo',book_epi:'Epílogo',
+badge:'Fase {0} · Missão {1}',
+sp_slow:'Velocidade lenta',sp_normal:'Velocidade normal',sp_fast:'Velocidade rápida',speed_aria:'Velocidade',
+run:'Executar',stop:'Parar',restart:'Recomeçar',hint:'Dica',clear_blocks:'Limpar blocos',
+clear_blocks_title:'Limpar os blocos?',clear_blocks_body:'Todos os blocos desta missão serão removidos.',yes_clear:'Sim, limpar',
+hud_bag:n=>'Sacola: '+n+(n===1?' presente':' presentes'),
+hud_gifts:'Presentes no mapa: {0}',hud_houses:'Presentes entregues: {0} de {1}',
+hud_blocks:'Blocos usados: {0}',hud_blocks_lim:'Blocos usados: {0} de {1}',star_goal:'3 estrelas com até {0} blocos',
+work_title:'Área de programação',blocks_title:'Blocos',main_prog:'Programa principal',my_prog:'Meu programa',routine_area:'Rotina do Duende (blocos para reutilizar)',
+ph_root:'Clique em um bloco da lista ou arraste-o até aqui',ph_inner:'arraste ou clique aqui',
+pal_tip:'Clique em um bloco para colocá-lo na área destacada em amarelo ou arraste-o até onde quiser. Use as setas para mudar a ordem e o x para remover.',
+up:'Subir bloco',down:'Descer bloco',remove:'Remover bloco',repeat_aria:'Quantas vezes repetir',cond_aria:'Pergunta',
+times_word:'vezes',do_word:'faça',then_word:'então',else_word:'senão',
+running:'O Papai Noel está executando o programa...',
+empty:'Monte o programa primeiro: clique nos blocos da lista para colocá-los na área de programação.',
+need_call:'Esta missão pede que você use a Rotina do Duende. Monte a rotina e coloque o bloco executar rotina no programa principal.',
+stopped:'Execução interrompida. Você pode ajustar os blocos e tentar de novo.',
+limit_toast:'Limite de {0} blocos nesta missão. Use laços para economizar blocos!',
+call_self:'A rotina não pode executar a si mesma. Use este bloco no programa principal.',nest_self:'Um bloco não pode ser colocado dentro de si mesmo.',
+crash:'Ops! O Papai Noel esbarrou em um obstáculo ou na borda do mapa. Confira o caminho e tente de novo.',
+take_none:'Não há presente aqui para pegar. O Papai Noel só pega presentes da pilha que está no quadrado onde ele está parado.',
+give_nohouse:'Aqui não há uma casa esperando presente. O Papai Noel precisa estar em cima de uma casa que ainda precisa de presentes.',
+give_empty:'A sacola está vazia! Pegue um presente antes de entregar.',
+loop:'O programa está demorando demais. Será que há um laço que nunca termina? Confira os blocos.',
+almost:'Quase lá! ',
+miss_gifts:n=>n===1?'Ainda falta 1 presente no mapa.':'Ainda faltam '+n+' presentes no mapa.',
+miss_houses:n=>n===1?'Ainda falta 1 casa receber presentes.':'Ainda faltam '+n+' casas receberem presentes.',
+miss_goal:'O Papai Noel precisa terminar em cima do trenó.',
+hint_prefix:' Dica: ',
+win_status:'Missão cumprida!',win_title:'Missão cumprida!',win_all:'Você concluiu todas as missões!',
+star3:'Perfeito! Você usou poucos blocos.',star2:'Muito bem! Dá para usar menos blocos. Tente de novo para ganhar a terceira estrela.',
+star1:'Missão concluída! Tente usar menos blocos, com laços ou rotinas, para ganhar mais estrelas.',
+win_detail:'Você usou {0} blocos. Para 3 estrelas: até {1} blocos. Para 2 estrelas: até {2} blocos.',
+next:'Próxima missão',improve:'Melhorar minhas estrelas',to_map:'Mapa de fases',end_chapter:'Continuar a história',
+conds:{front_clear:'o caminho à frente está livre',front_blocked:'há um obstáculo à frente',right_clear:'a direita está livre',left_clear:'a esquerda está livre',
+  on_present:'estou em cima de um presente',on_house:'estou em cima de uma casa que está esperando',house_left:'há uma casa esperando à esquerda',house_right:'há uma casa esperando à direita',
+  bag_has:'a sacola tem presentes',bag_empty:'a sacola está vazia',not_at_goal:'ainda não cheguei ao trenó'},
+blocks:{
+  move:['andar para frente','O Papai Noel anda um quadrado na direção para a qual a seta amarela aponta.'],
+  left:['virar à esquerda','O Papai Noel gira para a esquerda, sem sair do quadrado.'],
+  right:['virar à direita','O Papai Noel gira para a direita, sem sair do quadrado.'],
+  take:['pegar presente','Coloca na sacola um presente da pilha que está no quadrado onde o Papai Noel está parado.'],
+  give:['entregar presente','Deixa um presente na casa onde o Papai Noel está parado. A sacola precisa ter um presente.'],
+  repeat:['repetir','Repete os blocos de dentro o número de vezes escolhido.'],
+  until:['repetir até chegar no trenó','Repete os blocos de dentro até o Papai Noel estar em cima do trenó.'],
+  while:['enquanto','Repete os blocos de dentro enquanto a resposta da pergunta escolhida for sim.'],
+  if:['se','Faz uma pergunta. Se a resposta for sim, executa a parte do então. Se for não, executa a parte do senão.'],
+  call:['executar rotina','Executa todos os blocos da Rotina do Duende.']
+},
+pal_repeat:'repetir ... vezes',pal_if:'se ... então ... senão',pal_while:'enquanto ... faça'
+}};
+function T(k,...a){
+  let s=S[lang][k];
+  if(s===undefined) s=S.en[k];
+  if(typeof s==='function') return s(...a);
+  return String(s).replace(/\{(\d)\}/g,(m,i)=>a[+i]);
+}
+const tr=o=>o[lang];
+const BNAME=t=>S[lang].blocks[t][0],BDESC=t=>S[lang].blocks[t][1];
+const COND_C={repeat:1,until:1,while:1,if:1};
+function palLabel(t){return t==='repeat'?T('pal_repeat'):t==='if'?T('pal_if'):t==='while'?T('pal_while'):BNAME(t);}
+
+/* ---------- utilities ---------- */
+const app=document.getElementById('app');
+const $=(s,r)=>(r||document).querySelector(s);
+function el(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v=attrs[k];
+    if(v===null||v===undefined||v===false) continue;
+    if(k==='class') e.className=v;
+    else if(k==='text') e.textContent=v;
+    else if(k.slice(0,2)==='on') e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v===true?'':v);
+  }
+  kids.flat(2).forEach(c=>{if(c===null||c===undefined||c===false) return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+const SVGNS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,...kids){
+  const e=document.createElementNS(SVGNS,tag);
+  for(const k in (attrs||{})) e.setAttribute(k,attrs[k]);
+  kids.flat(2).forEach(c=>{if(c) e.appendChild(c);});
+  return e;
+}
+function fmtTime(s){const m=Math.floor(s/60);if(m>=60) return Math.floor(m/60)+' h '+(m%60)+' min';return m+' min';}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3200);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+(function(){
+  const s=$('#snow');
+  for(let i=0;i<34;i++){
+    const f=document.createElement('i');f.className='flake';
+    const z=3+Math.random()*5;
+    f.style.cssText='left:'+(Math.random()*100)+'%;width:'+z+'px;height:'+z+'px;animation-duration:'+(8+Math.random()*12)+'s;animation-delay:-'+(Math.random()*18)+'s';
+    s.appendChild(f);
+  }
+})();
+
+/* ---------- storage ---------- */
+const LS_KEY='natal-dos-blocos-v2';
+let storageOK=true;
+(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){storageOK=false;}})();
+function loadStore(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.profiles)){d.profiles.forEach(p=>{p.levels=p.levels||{};p.programs=p.programs||{};p.seen=p.seen||{};p.ended=p.ended||{};p.seconds=p.seconds||0;});return d;}}
+  }catch(e){}
+  return {v:2,profiles:[]};
+}
+function saveStore(){if(!storageOK) return;try{localStorage.setItem(LS_KEY,JSON.stringify(store));}catch(e){storageOK=false;}}
+let store=loadStore();
+let profile=null,view='home';
+function newProfile(name){return {name:name,created:Date.now(),seconds:0,levels:{},programs:{},seen:{},ended:{},prolog:false,unlockAll:false};}
+function findProfile(name){return store.profiles.find(p=>p.name.toLowerCase()===name.toLowerCase());}
+function isDone(id){return !!(profile.levels[id]&&profile.levels[id].done);}
+function isUnlocked(i){return profile.unlockAll||i===0||isDone(LEVELS[i-1].id);}
+function starsOf(p){return LEVELS.reduce((a,l)=>a+((p.levels[l.id]&&p.levels[l.id].stars)||0),0);}
+function doneCount(p){return LEVELS.filter(l=>p.levels[l.id]&&p.levels[l.id].done).length;}
+
+let lastAct=Date.now();
+['pointerdown','keydown','pointermove','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now();},{passive:true}));
+setInterval(()=>{
+  if(!profile||document.hidden||Date.now()-lastAct>60000) return;
+  profile.seconds++;
+  if(profile.seconds%10===0) saveStore();
+  const t=$('#timeLbl');if(t) t.textContent=T('time_lbl',fmtTime(profile.seconds));
+},1000);
+addEventListener('beforeunload',saveStore);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) saveStore();});
+
+/* ---------- icons ---------- */
+function icon(t){
+  const p={fill:'none',stroke:'#fff','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round'};
+  const d={
+    move:'M9 16V4M4 9l5-5 5 5',
+    left:'M14 16V9a3 3 0 0 0-3-3H4M7 3L4 6l3 3',
+    right:'M4 16V9a3 3 0 0 1 3-3h7M11 3l3 3-3 3',
+    take:'M3 8h12v8H3zM9 8v8M3 11h12M9 8C6 8 5 4 7 4s2 4 2 4zM9 8c3 0 4-4 2-4s-2 4-2 4z',
+    give:'M2 9l7-6 7 6M4 8v8h10V8M8 16v-4h2v4',
+    repeat:'M14 6A6 6 0 0 0 4 8M14 2v4h-4M4 12a6 6 0 0 0 10 2M4 16v-4h4',
+    until:'M4 16V3M4 3h10l-2 3 2 3H4',
+    while:'M9 2a7 7 0 1 0 0 14A7 7 0 0 0 9 2zM9 5v4l3 2',
+    if:'M9 2l7 7-7 7-7-7z',
+    call:'M3 5h12M3 9h12M3 13h8'
+  }[t];
+  return sv('svg',{width:18,height:18,viewBox:'0 0 18 18'},sv('path',Object.assign({d:d},p)));
+}
+function starIcon(on,size){
+  return sv('svg',{width:size||18,height:size||18,viewBox:'0 0 24 24'},sv('path',{d:'M12 2l3 6.5 7 .9-5.1 4.8 1.3 7L12 17.8 5.8 21.2l1.3-7L2 9.4l7-.9z',fill:on?'#ffc107':'#cfd8e3',stroke:on?'#d99a00':'#b4c0cf','stroke-width':1}));
+}
+function starRow(n,size){const d=el('div',{class:'stars'});for(let i=0;i<3;i++) d.appendChild(starIcon(i<n,size));return d;}
+function lockIcon(){return sv('svg',{width:18,height:18,viewBox:'0 0 24 24'},sv('rect',{x:5,y:11,width:14,height:10,rx:2,fill:'#78909c'}),sv('path',{d:'M8 11V8a4 4 0 0 1 8 0v3',fill:'none',stroke:'#78909c','stroke-width':2.4}));}
+function treeLogo(){
+  return sv('svg',{width:30,height:30,viewBox:'0 0 56 56'},
+    sv('rect',{x:24,y:42,width:8,height:10,fill:'#8d6e63'}),
+    sv('polygon',{points:'28,14 50,44 6,44',fill:'#2e9e55'}),
+    sv('polygon',{points:'28,4 44,28 12,28',fill:'#37b866'}),
+    sv('polygon',{points:'28,1 31,6 25,6',fill:'#ffd54f'}),
+    sv('circle',{cx:22,cy:34,r:2.5,fill:'#e53935'}),sv('circle',{cx:34,cy:38,r:2.5,fill:'#ffd54f'}),sv('circle',{cx:28,cy:22,r:2.2,fill:'#e53935'}));
+}
+function pipFace(){
+  return sv('svg',{width:46,height:46,viewBox:'0 0 56 56','aria-hidden':'true'},
+    sv('circle',{cx:28,cy:32,r:13,fill:'#f6d3b3'}),
+    sv('path',{d:'M12 30Q28 -6 44 30Z',fill:'#2e9e55'}),
+    sv('circle',{cx:28,cy:6,r:4,fill:'#ffd54f'}),
+    sv('polygon',{points:'15,32 8,26 16,26',fill:'#f6d3b3'}),sv('polygon',{points:'41,32 48,26 40,26',fill:'#f6d3b3'}),
+    sv('circle',{cx:23,cy:33,r:1.8,fill:'#222'}),sv('circle',{cx:33,cy:33,r:1.8,fill:'#222'}),
+    sv('path',{d:'M22 39q6 5 12 0',fill:'none',stroke:'#a33','stroke-width':1.8,'stroke-linecap':'round'}));
+}
+
+/* ---------- modals ---------- */
+function closeModal(){$('#modal-root').innerHTML='';}
+function modal(o){
+  closeModal();
+  const ov=el('div',{class:'overlay',onclick:e=>{if(e.target===ov&&o.dismiss!==false) closeModal();}});
+  const m=el('div',{class:'modal',role:'dialog','aria-modal':'true'},el('h2',{text:o.title}),o.body,
+    el('div',{class:'mbtns'},(o.buttons||[]).map(b=>el('button',{class:'btn '+(b.cls||''),onclick:()=>{if(b.close!==false) closeModal();if(b.fn) b.fn();}},b.label))));
+  ov.appendChild(m);$('#modal-root').appendChild(ov);
+  const first=m.querySelector('.btn.go')||m.querySelector('.btn');if(first&&first.focus) first.focus();
+  return ov;
+}
+function confetti(root){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const cols=['#e53935','#43a047','#ffd54f','#1e88e5','#ec407a','#fff'];
+  for(let i=0;i<46;i++){
+    const c=el('i',{class:'confetti'});
+    c.style.cssText='left:'+Math.random()*100+'%;background:'+cols[i%cols.length]+';animation-delay:'+Math.random()*0.8+'s;animation-duration:'+(1.8+Math.random()*1.4)+'s';
+    root.appendChild(c);
+  }
+}
+function storyBody(heading,pages){
+  return el('div',{class:'story'},el('div',{class:'pip'},pipFace()),
+    el('div',{class:'stext'},heading?el('p',{class:'sheading',text:heading}):null,pages.map(p=>el('p',{text:typeof p==='string'?p:tr(p)}))));
+}
+function storyModal(title,heading,pages,label,fn){
+  modal({title:title,body:storyBody(heading,pages),dismiss:false,buttons:[{label:label,cls:'go',fn:fn}]});
+}
+function openPrologue(fn){storyModal(T('prologue_title'),null,STORY.prologue,T('begin'),fn);}
+function openChapter(pi,fn){const ph=PHASES[pi];storyModal(tr(ph.chapter.title),null,ph.chapter.text,T('cont'),fn);}
+function openChapterEnd(pi,fn){const ph=PHASES[pi];storyModal(T('chapter_done'),tr(ph.chapter.title),ph.chapter.end,T('cont'),fn);}
+function openEpilogue(fn){storyModal(T('epilogue_title'),null,STORY.epilogue,T('cont'),fn);}
+function openStoryBook(){
+  const parts=[];
+  if(profile&&profile.prolog) parts.push(el('div',{class:'bk'},el('h3',{text:T('book_pro')}),STORY.prologue.map(p=>el('p',{text:tr(p)}))));
+  PHASES.forEach((ph,pi)=>{
+    if(!profile||!profile.seen[pi]) return;
+    const b=el('div',{class:'bk'},el('h3',{text:tr(ph.chapter.title)}),ph.chapter.text.map(p=>el('p',{text:tr(p)})));
+    if(profile.ended[pi]) ph.chapter.end.forEach(p=>b.appendChild(el('p',{text:tr(p)})));
+    parts.push(b);
+  });
+  if(profile&&profile.ended[PHASES.length-1]) parts.push(el('div',{class:'bk'},el('h3',{text:T('book_epi')}),STORY.epilogue.map(p=>el('p',{text:tr(p)}))));
+  if(!parts.length) parts.push(el('p',{text:T('book_empty')}));
+  modal({title:T('story_book'),body:el('div',{class:'bookwrap'},parts),buttons:[{label:T('close'),cls:'go'}]});
+}
+function openClear(step,mode){
+  if(step===undefined){
+    const buttons=[];
+    if(profile) buttons.push({label:T('clear_one',profile.name),cls:'danger',close:false,fn:()=>openClear(2,'one')});
+    buttons.push({label:T('clear_all'),cls:'danger',close:false,fn:()=>openClear(2,'all')});
+    buttons.push({label:T('cancel')});
+    modal({title:T('clear_title'),body:el('div',{},el('p',{text:T('clear_body1')}),el('p',{text:T('clear_body2')})),buttons:buttons});
+    return;
+  }
+  const txt=mode==='one'?T('sure_one',profile.name):T('sure_all');
+  modal({title:T('confirm'),body:el('p',{text:txt}),buttons:[
+    {label:T('yes_erase'),cls:'danger',fn:()=>{
+      if(mode==='one'){store.profiles=store.profiles.filter(p=>p!==profile);saveStore();}
+      else{store={v:2,profiles:[]};try{localStorage.removeItem(LS_KEY);}catch(e){}}
+      profile=null;showHome();toast(T('erased'));}},
+    {label:T('back'),fn:()=>openClear()}
+  ]});
+}
+function openIntro(pi,onClose){
+  const ph=PHASES[pi];
+  const demos=el('div',{class:'demo'},ph.newBlocks.map(t=>el('div',{class:'dline'},
+    el('div',{class:'blk pal t-'+t},icon(t),palLabel(t)),el('span',{class:'d',text:BDESC(t)}))));
+  const body=el('div',{},el('p',{},el('strong',{text:T('concept_lbl',tr(ph.concept))})),
+    ph.intro.map(t=>el('p',{text:tr(t)})),el('div',{class:'example',text:T('example_lbl')+tr(ph.example)}),
+    el('p',{},el('strong',{text:ph.newBlocks.length>1?T('new2'):T('new1')})),demos);
+  modal({title:T('phase_title',pi+1,tr(ph.name)),body:body,dismiss:false,buttons:[{label:T('got_it'),cls:'go',fn:onClose}]});
+}
+
+/* ---------- top bar ---------- */
+function setLang(l){
+  lang=l;document.documentElement.lang=l==='pt'?'pt-BR':'en';document.title=T('title');
+  closeModal();
+  if(view==='home') showHome();else if(view==='map') showMap();else if(view==='cert') showCertificate();else if(view==='level') showLevel(L.id);
+}
+function bar(back){
+  const left=el('div',{class:'tleft'});
+  left.appendChild(el('a',{class:'btn ghost small',href:/\/arquivos\/[^\/]+\//.test(location.pathname)?'../../index.html':'index.html'},lang==='en'?'Back to the site':'Voltar para a página inicial'));
+  if(back) left.appendChild(el('button',{class:'btn ghost',onclick:()=>showMap()},T('back_map')));
+  left.appendChild(el('div',{class:'logo'},treeLogo(),T('title')));
+  const right=el('div',{class:'tright'});
+  if(profile){
+    right.appendChild(el('span',{class:'chip dark',text:profile.name}));
+    right.appendChild(el('span',{class:'chip dark',id:'starLbl',text:T('stars_lbl',starsOf(profile),LEVELS.length*3)}));
+    right.appendChild(el('span',{class:'chip dark',id:'timeLbl',text:T('time_lbl',fmtTime(profile.seconds))}));
+    right.appendChild(el('button',{class:'btn ghost small',onclick:openStoryBook},T('story_book')));
+    right.appendChild(el('button',{class:'btn ghost small',onclick:()=>{saveStore();showHome();}},T('switch_student')));
+  }
+  right.appendChild(el('button',{class:'btn ghost small',onclick:()=>openClear()},T('clear_data')));
+  right.appendChild(el('button',{class:'btn gold small',id:'langBtn',lang:lang==='en'?'pt-BR':'en','aria-label':lang==='en'?'Mudar para português':'Switch to English',onclick:()=>setLang(lang==='en'?'pt':'en')},T('other_lang')));
+  return el('div',{class:'top noprint'},left,right);
+}
+
+/* ---------- home ---------- */
+function showHome(){
+  stopRun();view='home';profile=null;closeModal();app.innerHTML='';
+  app.appendChild(bar(false));
+  if(!storageOK) app.appendChild(el('div',{class:'banner',text:T('storage_warn')}));
+  const input=el('input',{type:'text',maxlength:'20',placeholder:T('name_ph'),id:'nameInput','aria-label':T('name_aria'),autocomplete:'off'});
+  const start=()=>{
+    const n=input.value.trim().replace(/\s+/g,' ');
+    if(!n){toast(T('name_toast'));input.focus();return;}
+    let p=findProfile(n);
+    if(!p){p=newProfile(n);store.profiles.push(p);saveStore();}
+    profile=p;showMap();
+  };
+  input.addEventListener('keydown',e=>{if(e.key==='Enter') start();});
+  const list=el('div',{class:'plist'});
+  store.profiles.forEach(p=>list.appendChild(el('button',{class:'pbtn',onclick:()=>{profile=p;showMap();}},
+    el('span',{text:p.name}),el('span',{class:'chip',text:T('pchip',starsOf(p),doneCount(p),LEVELS.length)}))));
+  const hero=el('div',{class:'hero'},sv('svg',{width:120,height:120,viewBox:'0 0 56 56'},...noelShapes()),
+    el('h1',{text:T('title')}),
+    el('p',{text:T('hero1',PHASES.length,LEVELS.length)}),
+    el('p',{text:T('hero2')}));
+  const card=el('div',{class:'card'},el('h2',{text:T('who')}),
+    el('div',{class:'field'},input,el('button',{class:'btn go',onclick:start},T('start'))),
+    store.profiles.length?el('div',{},el('p',{},el('strong',{text:T('continue_lbl')})),list):el('p',{class:'tip',text:T('share_tip')}));
+  app.appendChild(el('div',{class:'home'},hero,card));
+  input.focus();
+}
+
+/* ---------- phase map ---------- */
+function showMap(){
+  stopRun();view='map';closeModal();app.innerHTML='';
+  app.appendChild(bar(false));
+  if(!storageOK) app.appendChild(el('div',{class:'banner',text:T('storage_warn')}));
+  const done=doneCount(profile);
+  const top=el('div',{class:'top noprint'},
+    el('div',{style:'flex:1;min-width:240px'},el('strong',{text:T('done_lbl',done,LEVELS.length)}),
+      el('div',{class:'progress',style:'margin-top:6px'},el('i',{style:'width:'+(done/LEVELS.length*100)+'%'}))),
+    el('button',{class:'btn gold',disabled:done<LEVELS.length,onclick:showCertificate},done<LEVELS.length?T('cert_locked',LEVELS.length):T('cert_btn')));
+  app.appendChild(top);
+  const wrap=el('div',{class:'phases'});
+  PHASES.forEach((ph,pi)=>{
+    const row=el('div',{class:'mrow'});
+    ph.levels.forEach(L=>{
+      const i=LEVELS.indexOf(L),rec=profile.levels[L.id],ok=isUnlocked(i);
+      row.appendChild(el('button',{class:'mbtn'+(rec&&rec.done?' done':''),disabled:!ok,'aria-label':T('mission_aria',L.id,tr(L.title))+(ok?'':T('locked_suffix')),onclick:()=>showLevel(L.id)},
+        el('div',{class:'num',text:L.id}),el('div',{class:'ttl',text:tr(L.title)}),ok?starRow(rec?rec.stars||0:0,16):el('div',{class:'stars'},lockIcon())));
+    });
+    wrap.appendChild(el('div',{class:'pcard'},
+      el('div',{class:'phead',style:'background:'+ph.color},
+        el('div',{},el('h2',{text:T('phase_title',pi+1,tr(ph.name))}),el('small',{text:T('concept_lbl',tr(ph.concept))})),
+        el('button',{class:'btn small',onclick:()=>openIntro(pi)},T('learn'))),row));
+  });
+  app.appendChild(wrap);
+  if(new URLSearchParams(location.search).get('professor')==='1'){
+    app.appendChild(el('p',{style:'margin-top:14px'},el('button',{class:'btn small',onclick:()=>{profile.unlockAll=!profile.unlockAll;saveStore();showMap();}},profile.unlockAll?T('prof_lock'):T('prof_unlock'))));
+  }
+  if(!profile.prolog){profile.prolog=true;saveStore();openPrologue();}
+}
+
+/* ---------- certificate ---------- */
+function showCertificate(){
+  stopRun();view='cert';app.innerHTML='';
+  app.appendChild(bar(false));
+  app.appendChild(el('div',{class:'cert'},
+    el('h1',{text:T('cert_title')}),
+    el('p',{text:T('cert_1')}),
+    el('div',{class:'nm',text:profile.name}),
+    el('p',{text:T('cert_2',LEVELS.length)}),
+    el('ul',{},PHASES.map(p=>el('li',{text:tr(p.concept)}))),
+    el('p',{},el('strong',{text:T('cert_stats',starsOf(profile),LEVELS.length*3,fmtTime(profile.seconds))})),
+    el('p',{text:new Date().toLocaleDateString(T('locale'))})));
+  app.appendChild(el('p',{class:'noprint',style:'margin-top:12px'},
+    el('button',{class:'btn go',onclick:()=>window.print()},T('print')),' ',el('button',{class:'btn ghost',onclick:showMap},T('back_map'))));
+}
+
+/* ---------- board drawing ---------- */
+const CS=56;
+function noelShapes(){
+  return [
+    sv('ellipse',{cx:28,cy:40,rx:12,ry:11,fill:'#c62828'}),
+    sv('rect',{x:16,y:40,width:24,height:4,fill:'#212121'}),sv('rect',{x:25,y:39,width:6,height:6,fill:'#ffd54f'}),
+    sv('circle',{cx:28,cy:27,r:9,fill:'#f6d3b3'}),
+    sv('path',{d:'M19 29q9 16 18 0q-9 5 -18 0z',fill:'#fff'}),
+    sv('circle',{cx:24.5,cy:26,r:1.3,fill:'#222'}),sv('circle',{cx:31.5,cy:26,r:1.3,fill:'#222'}),
+    sv('path',{d:'M18.5 23q9.5 -18 19 0z',fill:'#c62828'}),
+    sv('rect',{x:17,y:21,width:22,height:5,rx:2.5,fill:'#fff'}),
+    sv('circle',{cx:37,cy:12,r:3.6,fill:'#fff'})
+  ];
+}
+function gG(x,y,...kids){return sv('g',{transform:'translate('+x*CS+','+y*CS+')'},...kids);}
+function giftShapes(){return [
+  sv('rect',{x:14,y:24,width:28,height:22,rx:3,fill:'#e53935'}),
+  sv('rect',{x:25,y:24,width:6,height:22,fill:'#ffd54f'}),
+  sv('rect',{x:14,y:32,width:28,height:5,fill:'#ffd54f'}),
+  sv('ellipse',{cx:22,cy:21,rx:6,ry:4,fill:'#ffd54f',stroke:'#d99a00'}),
+  sv('ellipse',{cx:34,cy:21,rx:6,ry:4,fill:'#ffd54f',stroke:'#d99a00'})
+];}
+function badge(cx,cy,fill){
+  const t=sv('text',{x:cx,y:cy+5,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#fff','font-family':'Trebuchet MS,Arial,sans-serif'});
+  t.textContent='';
+  const g=sv('g',{},sv('circle',{cx:cx,cy:cy,r:11,fill:fill,stroke:'#fff','stroke-width':2}),t);
+  g._t=t;return g;
+}
+function drawTree(x,y){return gG(x,y,
+  sv('rect',{x:24,y:42,width:8,height:10,fill:'#6d4c2f'}),
+  sv('polygon',{points:'28,14 50,44 6,44',fill:'#1f7a45'}),
+  sv('polygon',{points:'28,4 44,28 12,28',fill:'#27964f'}),
+  sv('polygon',{points:'28,4 33,11 23,11',fill:'#fff'}),
+  sv('circle',{cx:22,cy:34,r:2.3,fill:'#e53935'}),sv('circle',{cx:34,cy:38,r:2.3,fill:'#ffd54f'}));}
+function drawLake(x,y){return gG(x,y,
+  sv('ellipse',{cx:28,cy:30,rx:23,ry:17,fill:'#8fd3f4',stroke:'#5bb4e0','stroke-width':2}),
+  sv('path',{d:'M13 28q6 -5 12 0M30 36q6 -4 11 0',fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round'}));}
+function drawGift(x,y){
+  const b=badge(44,14,'#1565c0');
+  const g=gG(x,y,...giftShapes(),b);g._b=b;return g;
+}
+function drawHouse(x,y){
+  const done=sv('g',{class:'hdone',style:'display:none'},
+    sv('circle',{cx:28,cy:44,r:15,fill:'#ffd54f',opacity:.45}),
+    sv('g',{transform:'translate(14,28) scale(.5)'},...giftShapes()));
+  const b=badge(46,12,'#6a1b9a');
+  const g=gG(x,y,
+    sv('rect',{x:10,y:26,width:36,height:24,fill:'#f1d6b0'}),
+    sv('rect',{x:38,y:12,width:6,height:14,fill:'#8d6e63'}),
+    sv('polygon',{points:'5,28 28,8 51,28',fill:'#b71c1c'}),
+    sv('polygon',{points:'28,8 36,15 20,15',fill:'#fff'}),
+    sv('rect',{x:24,y:37,width:9,height:13,fill:'#6d4c2f'}),
+    sv('rect',{x:13,y:32,width:8,height:8,fill:'#ffe082'}),
+    sv('rect',{x:36,y:32,width:8,height:8,fill:'#ffe082'}),done,b);
+  g._done=done;g._b=b;return g;
+}
+function drawSleigh(x,y){return gG(x,y,
+  sv('circle',{cx:28,cy:28,r:25,fill:'#ffd54f',opacity:.35}),
+  sv('path',{d:'M8 47q20 9 40 0',fill:'none',stroke:'#b8860b','stroke-width':3.5,'stroke-linecap':'round'}),
+  sv('path',{d:'M12 42V28q0-6 8-6h18q8 0 8 8v12z',fill:'#c62828'}),
+  sv('path',{d:'M12 36h32',stroke:'#ffd54f','stroke-width':3}),
+  sv('circle',{cx:30,cy:19,r:8,fill:'#8d6e63'}),
+  sv('polygon',{points:'30,7 32,12 37,12 33,15 35,20 30,17 25,20 27,15 23,12 28,12',fill:'#ffd54f'}));}
+
+let L=null,prog=null,sel=null,running=false,runToken=0,st=null,drag=null,tries=0,uid=0;
+let boardEl=null,noelG=null,indG=null,bodyG=null,houseG={},giftG={},ang=0,lastDir=0,speedKey='normal',init0=null;
+const SPEEDS={slow:900,normal:520,fast:220};
+
+function renderBoard(){
+  const W=L.map[0].length,H=L.map.length;
+  const svg=sv('svg',{viewBox:'0 0 '+W*CS+' '+H*CS,role:'img','aria-label':tr(L.title)});
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++) svg.appendChild(sv('rect',{x:x*CS,y:y*CS,width:CS,height:CS,fill:(x+y)%2?'#e5eef8':'#f3f8fd'}));
+  houseG={};giftG={};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=L.map[y][x];
+    if(c==='#') svg.appendChild(drawTree(x,y));
+    else if(c==='~') svg.appendChild(drawLake(x,y));
+    else if(c==='E') svg.appendChild(drawSleigh(x,y));
+    else if(c==='H'||(c>='2'&&c<='9')){const h=drawHouse(x,y);houseG[x+','+y]=h;svg.appendChild(h);}
+  }
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++) if(PILE[L.map[y][x]]){const g=drawGift(x,y);giftG[x+','+y]=g;svg.appendChild(g);}
+  indG=sv('g',{class:'ind'},sv('polygon',{points:'28,1 20,12 36,12',fill:'#ffd54f',stroke:'#b8860b','stroke-width':1.5}));
+  bodyG=sv('g',{class:'bd'},...noelShapes());
+  noelG=sv('g',{class:'noel inst'},bodyG,indG);
+  svg.appendChild(noelG);
+  svg.style.setProperty('--dur',Math.round(SPEEDS[speedKey]*0.85)+'ms');
+  boardEl.innerHTML='';boardEl.appendChild(svg);
+}
+function placeNoel(instant){
+  if(!noelG) return;
+  if(instant) noelG.classList.add('inst');
+  const d=(st.dir-lastDir+4)%4;
+  if(d===1) ang+=90;else if(d===3) ang-=90;else if(d===2) ang+=180;
+  lastDir=st.dir;
+  noelG.style.transform='translate('+st.x*CS+'px,'+st.y*CS+'px)';
+  indG.style.transform='rotate('+ang+'deg)';
+  if(instant){void noelG.getBoundingClientRect();noelG.classList.remove('inst');}
+}
+function syncBoard(instant){
+  placeNoel(instant);
+  for(const k in giftG){
+    const n=st.gifts[k]||0,g=giftG[k];
+    g.style.display=n>0?'':'none';
+    g._b.style.display=n>1?'':'none';
+    g._b._t.textContent=n>1?String(n):'';
+  }
+  for(const k in houseG){
+    const rem=need(st,k),h=houseG[k];
+    h._done.style.display=rem<=0?'':'none';
+    h._b.style.display=rem>1?'':'none';
+    h._b._t.textContent=rem>1?String(rem):'';
+  }
+  const b=$('#hudBag');if(b) b.textContent=T('hud_bag',st.bag);
+  const g=$('#hudGifts');if(g) g.textContent=T('hud_gifts',giftsLeft(st));
+  const h=$('#hudHouses');if(h) h.textContent=T('hud_houses',st.delivered,init0.owed);
+}
+function resetRun(){
+  st=initState(L);ang=st.dir*90;lastDir=st.dir;
+  init0={owed:presentsOwed(st)};
+  syncBoard(true);
+}
+
+/* ---------- student program ---------- */
+function newNode(t){
+  const n={id:++uid,t:t};
+  if(t==='repeat'){n.n=3;n.body=[];}
+  if(t==='until'){n.body=[];}
+  if(t==='while'){n.cond=L.conds[0];n.body=[];}
+  if(t==='if'){n.cond=L.conds[0];n.then=[];n.else=[];}
+  return n;
+}
+function cleanList(list,isProc){
+  if(!Array.isArray(list)) return [];
+  const out=[];
+  for(const n of list){
+    if(!n||!L.blocks.includes(n.t)||(isProc&&n.t==='call')) continue;
+    if((n.t==='if'||n.t==='while')&&!L.conds.length) continue;
+    const c={id:++uid,t:n.t};
+    if(n.t==='repeat'){c.n=Math.min(12,Math.max(2,parseInt(n.n,10)||2));c.body=cleanList(n.body,isProc);}
+    if(n.t==='until') c.body=cleanList(n.body,isProc);
+    if(n.t==='while'){c.cond=L.conds.includes(n.cond)?n.cond:L.conds[0];c.body=cleanList(n.body,isProc);}
+    if(n.t==='if'){c.cond=L.conds.includes(n.cond)?n.cond:L.conds[0];c.then=cleanList(n.then,isProc);c.else=cleanList(n.else,isProc);}
+    out.push(c);
+  }
+  return out;
+}
+function loadProg(id){
+  const raw=profile.programs[id];
+  return raw?{main:cleanList(raw.main,false),proc:cleanList(raw.proc,true)}:{main:[],proc:[]};
+}
+function saveProg(){profile.programs[L.id]={main:prog.main,proc:prog.proc};saveStore();}
+function totalBlocks(){return countBlocks(prog.main)+countBlocks(prog.proc);}
+function containsArr(n,target){return ['body','then','else'].some(k=>n[k]&&(n[k]===target||n[k].some(c=>containsArr(c,target))));}
+function treeHas(arr){return arr===prog.main||arr===prog.proc||prog.main.some(n=>containsArr(n,arr))||prog.proc.some(n=>containsArr(n,arr));}
+function isProcArr(arr){return arr===prog.proc||prog.proc.some(n=>containsArr(n,arr));}
+function findNode(id,list){
+  const lists=list?[list]:[prog.main,prog.proc];
+  for(const arr of lists) for(let i=0;i<arr.length;i++){
+    const n=arr[i];if(n.id===id) return {arr:arr,i:i,n:n};
+    for(const k of ['body','then','else']) if(n[k]){const r=findNode(id,n[k]);if(r) return r;}
+  }
+  return null;
+}
+function addNode(t,arr,index){
+  if(running) return false;
+  if(t==='call'&&isProcArr(arr)){toast(T('call_self'));return false;}
+  if(L.limit&&totalBlocks()>=L.limit){toast(T('limit_toast',L.limit));return false;}
+  const n=newNode(t);arr.splice(index,0,n);
+  if(n.body) sel=n.body;else if(n.then) sel=n.then;
+  return true;
+}
+function moveNode(id,arr,index){
+  const f=findNode(id);if(!f) return false;
+  if(f.arr===arr&&f.i===index) return false;
+  if(containsArr(f.n,arr)){toast(T('nest_self'));return false;}
+  if(f.n.t==='call'&&isProcArr(arr)){toast(T('call_self'));return false;}
+  f.arr.splice(f.i,1);
+  if(f.arr===arr&&f.i<index) index--;
+  arr.splice(index,0,f.n);return true;
+}
+function doDrop(arr,index){
+  if(running||!drag) return;
+  const d=drag;drag=null;
+  const ok=d.kind==='new'?addNode(d.type,arr,index):moveNode(d.id,arr,index);
+  if(ok) refreshWorkspace();
+}
+function removeNode(n,arr){
+  arr.splice(arr.indexOf(n),1);
+  if(!treeHas(sel)) sel=prog.main;
+  refreshWorkspace();
+}
+function shiftNode(n,arr,dir){
+  const i=arr.indexOf(n),j=i+dir;
+  if(j<0||j>=arr.length) return;
+  arr.splice(i,1);arr.splice(j,0,n);refreshWorkspace();
+}
+
+/* ---------- workspace ---------- */
+function slotEl(arr,root){
+  const s=el('div',{class:'slot'+(root?' root':'')+(arr===sel?' sel':'')});
+  if(!arr.length) s.appendChild(el('div',{class:'ph',text:root?T('ph_root'):T('ph_inner')}));
+  arr.forEach(n=>s.appendChild(nodeEl(n,arr)));
+  s.addEventListener('click',e=>{e.stopPropagation();if(running) return;if(sel!==arr){sel=arr;refreshWorkspace();}});
+  s.addEventListener('dragover',e=>{if(!drag||running) return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.kind==='new'?'copy':'move';s.classList.add('over');});
+  s.addEventListener('dragleave',()=>s.classList.remove('over'));
+  s.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();s.classList.remove('over');doDrop(arr,arr.length);});
+  return s;
+}
+function condSelect(n){
+  const s=el('select',{'aria-label':T('cond_aria'),onchange:()=>{n.cond=s.value;saveProg();},onclick:e=>e.stopPropagation()});
+  L.conds.forEach(c=>s.appendChild(el('option',{value:c,text:S[lang].conds[c]})));
+  s.value=n.cond;return s;
+}
+function nodeEl(n,arr){
+  const btn=(txt,title,fn)=>el('button',{class:'mini',title:title,'aria-label':title,onclick:e=>{e.stopPropagation();fn();}},txt);
+  const ctl=el('span',{class:'ctl'},btn('↑',T('up'),()=>shiftNode(n,arr,-1)),btn('↓',T('down'),()=>shiftNode(n,arr,1)),btn('×',T('remove'),()=>removeNode(n,arr)));
+  const w=el('div',{class:'blk t-'+n.t+(COND_C[n.t]?' c':''),'data-id':n.id,draggable:'true'});
+  if(n.t==='repeat'){
+    const s=el('select',{'aria-label':T('repeat_aria'),onchange:()=>{n.n=parseInt(s.value,10);saveProg();},onclick:e=>e.stopPropagation()});
+    for(let i=2;i<=12;i++) s.appendChild(el('option',{value:i,text:String(i)}));
+    s.value=String(n.n);
+    w.append(el('div',{class:'chead'},icon('repeat'),BNAME('repeat'),s,T('times_word'),ctl),el('div',{class:'cbody'},slotEl(n.body,false)));
+  }else if(n.t==='until'){
+    w.append(el('div',{class:'chead'},icon('until'),BNAME('until'),ctl),el('div',{class:'cbody'},slotEl(n.body,false)));
+  }else if(n.t==='while'){
+    w.append(el('div',{class:'chead'},icon('while'),BNAME('while'),condSelect(n),T('do_word'),ctl),el('div',{class:'cbody'},slotEl(n.body,false)));
+  }else if(n.t==='if'){
+    w.append(el('div',{class:'chead'},icon('if'),BNAME('if'),condSelect(n),ctl),el('div',{class:'clabel',text:T('then_word')}),el('div',{class:'cbody'},slotEl(n.then,false)),
+      el('div',{class:'clabel',text:T('else_word')}),el('div',{class:'cbody'},slotEl(n.else,false)));
+  }else{
+    w.append(icon(n.t),BNAME(n.t),ctl);
+  }
+  w.addEventListener('dragstart',e=>{if(running){e.preventDefault();return;}e.stopPropagation();drag={kind:'move',id:n.id};e.dataTransfer.setData('text/plain','b'+n.id);e.dataTransfer.effectAllowed='move';});
+  w.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.over,.ot,.ob').forEach(x=>x.classList.remove('over','ot','ob'));});
+  w.addEventListener('dragover',e=>{
+    if(!drag||running) return;
+    e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect=drag.kind==='new'?'copy':'move';
+    const r=w.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;
+    w.classList.toggle('ot',!after);w.classList.toggle('ob',after);
+  });
+  w.addEventListener('dragleave',()=>w.classList.remove('ot','ob'));
+  w.addEventListener('drop',e=>{
+    e.preventDefault();e.stopPropagation();
+    const r=w.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;
+    w.classList.remove('ot','ob');doDrop(arr,arr.indexOf(n)+(after?1:0));
+  });
+  return w;
+}
+function refreshWorkspace(){
+  const host=$('#workspace');if(!host) return;
+  host.innerHTML='';
+  host.appendChild(el('div',{class:'sect',text:L.blocks.includes('call')?T('main_prog'):T('my_prog')}));
+  host.appendChild(slotEl(prog.main,true));
+  if(L.blocks.includes('call')){
+    host.appendChild(el('div',{class:'sect',text:T('routine_area')}));
+    host.appendChild(slotEl(prog.proc,true));
+  }
+  const u=totalBlocks();
+  const c=$('#hudBlocks');
+  if(c){c.textContent=L.limit?T('hud_blocks_lim',u,L.limit):T('hud_blocks',u);c.className='chip'+(L.limit&&u>=L.limit?' warn':'');}
+  saveProg();
+}
+function buildPalette(host){
+  host.innerHTML='';
+  host.appendChild(el('h3',{text:T('blocks_title')}));
+  L.blocks.forEach(t=>{
+    const b=el('div',{class:'blk pal t-'+t,draggable:'true',title:BDESC(t),role:'button',tabindex:'0'},icon(t),palLabel(t));
+    b.addEventListener('click',()=>{if(addNode(t,sel,sel.length)) refreshWorkspace();});
+    b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}});
+    b.addEventListener('dragstart',e=>{if(running){e.preventDefault();return;}drag={kind:'new',type:t};e.dataTransfer.setData('text/plain',t);e.dataTransfer.effectAllowed='copy';});
+    b.addEventListener('dragend',()=>{drag=null;});
+    host.appendChild(b);
+  });
+  host.appendChild(el('p',{class:'tip',text:T('pal_tip')}));
+}
+
+/* ---------- mission screen ---------- */
+function setStatus(msg,kind){const s=$('#status');if(!s) return;s.textContent=msg;s.className='status'+(kind?' '+kind:'');}
+function showLevel(id){
+  stopRun();view='level';closeModal();
+  L=LEVELS.find(l=>l.id===id);tries=0;
+  prog=loadProg(id);sel=prog.main;
+  const ph=PHASES[L.phase],rec=profile.levels[id];
+  app.innerHTML='';
+  app.appendChild(bar(true));
+  app.appendChild(el('div',{class:'lhead noprint'},
+    el('div',{class:'ltitle'},el('span',{class:'badge',style:'background:'+ph.color,text:T('badge',L.phase+1,L.id)}),el('strong',{text:tr(L.title)})),
+    el('div',{},starRow(rec?rec.stars||0:0,22))));
+  boardEl=el('div',{class:'board'});
+  const speed=el('select',{'aria-label':T('speed_aria'),onchange:e=>{speedKey=e.target.value;const s=boardEl.querySelector('svg');if(s) s.style.setProperty('--dur',Math.round(SPEEDS[speedKey]*0.85)+'ms');}},
+    el('option',{value:'slow',text:T('sp_slow')}),el('option',{value:'normal',text:T('sp_normal')}),el('option',{value:'fast',text:T('sp_fast')}));
+  speed.value=speedKey;
+  const joined=L.map.join('');
+  const left=el('div',{class:'panel'},
+    boardEl,
+    el('div',{class:'hud'},el('span',{class:'chip',id:'hudBag'}),
+      /[GPQ]/.test(joined)?el('span',{class:'chip',id:'hudGifts'}):null,
+      /[H2-9]/.test(joined)?el('span',{class:'chip',id:'hudHouses'}):null),
+    el('div',{class:'status',id:'status','aria-live':'polite'}),
+    el('div',{class:'controls'},
+      el('button',{class:'btn go',id:'runBtn',onclick:runProgram},T('run')),
+      el('button',{class:'btn stop',id:'stopBtn',disabled:true,onclick:()=>{stopRun();setStatus(T('stopped'));resetRun();updateButtons();}},T('stop')),
+      el('button',{class:'btn',onclick:()=>{if(!running){resetRun();setStatus(tr(L.story));}}},T('restart')),
+      speed),
+    el('div',{class:'controls'},
+      el('button',{class:'btn small',onclick:()=>setStatus(T('hint_prefix').trim()+' '+tr(L.hint))},T('hint')),
+      el('button',{class:'btn small',onclick:()=>openIntro(L.phase)},T('learn')),
+      el('button',{class:'btn small',onclick:()=>{if(running) return;modal({title:T('clear_blocks_title'),body:el('p',{text:T('clear_blocks_body')}),buttons:[{label:T('yes_clear'),cls:'danger',fn:()=>{prog.main.length=0;prog.proc.length=0;sel=prog.main;refreshWorkspace();}},{label:T('cancel')}]});}},T('clear_blocks'))));
+  const pal=el('div',{class:'pal-wrap'});
+  const right=el('div',{class:'panel'},
+    el('div',{class:'hud'},el('span',{class:'chip',id:'hudBlocks'}),el('span',{class:'chip',text:T('star_goal',L.par)})),
+    el('div',{class:'coding',id:'coding'},pal,el('div',{class:'work'},el('h3',{text:T('work_title')}),el('div',{id:'workspace'}))));
+  app.appendChild(el('div',{class:'level'},left,right));
+  buildPalette(pal);renderBoard();resetRun();refreshWorkspace();
+  setStatus(tr(L.story));
+  if(L.index===0&&!profile.seen[L.phase]){profile.seen[L.phase]=true;saveStore();openChapter(L.phase,()=>openIntro(L.phase));}
+}
+function updateButtons(){
+  const r=$('#runBtn'),s=$('#stopBtn'),c=$('#coding');
+  if(r) r.disabled=running;
+  if(s) s.disabled=!running;
+  if(c) c.classList.toggle('locked',running);
+}
+function highlight(n,cls){
+  clearHighlight();
+  const e=document.querySelector('[data-id="'+n.id+'"]');
+  if(e){e.classList.add(cls||'run');if(e.scrollIntoView) e.scrollIntoView({block:'nearest'});}
+}
+function clearHighlight(){document.querySelectorAll('.blk.run,.blk.err').forEach(x=>x.classList.remove('run','err'));}
+function stopRun(){runToken++;running=false;clearHighlight();updateButtons();}
+function missText(res){
+  return res.miss.map(m=>m.key==='miss_gifts'?T('miss_gifts',m.n):m.key==='miss_houses'?T('miss_houses',m.n):T('miss_goal')).join(' ');
+}
+
+async function runProgram(){
+  if(running) return;
+  if(!prog.main.length){setStatus(T('empty'),'err');return;}
+  if(L.needCall&&!usesType(prog.main,'call')){setStatus(T('need_call'),'err');return;}
+  resetRun();
+  const token=++runToken;running=true;tries++;updateButtons();
+  setStatus(T('running'));
+  const env={steps:0,max:8000},gen=execList(L,st,prog.main,prog,env),delay=SPEEDS[speedKey];
+  let err=null;
+  try{
+    for(;;){
+      const r=gen.next();
+      if(r.done) break;
+      if(token!==runToken) return;
+      highlight(r.value.node);syncBoard();
+      await sleep(r.value.quick?Math.round(delay*0.35):delay);
+      if(token!==runToken) return;
+    }
+  }catch(e){err=e;}
+  if(token!==runToken) return;
+  running=false;updateButtons();
+  if(err){
+    if(err.node) highlight(err.node,'err');
+    syncBoard();
+    if(err.kind==='crash'&&bodyG){bodyG.classList.remove('bump');void bodyG.getBoundingClientRect();bodyG.classList.add('bump');}
+    setStatus(T(err.key)+(tries>=3?T('hint_prefix')+tr(L.hint):''),'err');
+    return;
+  }
+  clearHighlight();syncBoard();
+  const res=evaluate(L,st);
+  if(res.ok) win();
+  else setStatus(T('almost')+missText(res)+(tries>=3?T('hint_prefix')+tr(L.hint):''),'err');
+}
+function storyAfterWin(Lw,done){
+  const pi=Lw.phase,last=Lw.index===PHASES[pi].levels.length-1;
+  if(!last||profile.ended[pi]){done();return;}
+  profile.ended[pi]=true;saveStore();
+  openChapterEnd(pi,()=>{if(pi===PHASES.length-1) openEpilogue(done);else done();});
+}
+function win(){
+  const used=totalBlocks(),par=L.par,two=par+Math.ceil(par*0.4);
+  const star=used<=par?3:(used<=two?2:1);
+  const rec=profile.levels[L.id]||{};
+  rec.done=true;rec.stars=Math.max(rec.stars||0,star);rec.blocks=Math.min(rec.blocks||999,used);rec.tries=(rec.tries||0)+tries;
+  profile.levels[L.id]=rec;saveStore();
+  const sl=$('#starLbl');if(sl) sl.textContent=T('stars_lbl',starsOf(profile),LEVELS.length*3);
+  setStatus(T('win_status'),'ok');
+  const Lw=L,i=LEVELS.indexOf(Lw),next=LEVELS[i+1];
+  const msgs={3:T('star3'),2:T('star2'),1:T('star1')};
+  const body=el('div',{style:'text-align:center'},
+    el('div',{class:'bigstars'},[0,1,2].map(k=>starIcon(k<star,54))),
+    el('p',{text:msgs[star]}),
+    el('p',{class:'tip',text:T('win_detail',used,par,two)}));
+  const buttons=[];
+  if(next) buttons.push({label:T('next'),cls:'go',fn:()=>storyAfterWin(Lw,()=>showLevel(next.id))});
+  else buttons.push({label:T('cert_btn'),cls:'gold',fn:()=>storyAfterWin(Lw,showCertificate)});
+  buttons.push({label:T('improve'),fn:()=>storyAfterWin(Lw,()=>{})});
+  buttons.push({label:T('to_map'),fn:()=>storyAfterWin(Lw,showMap)});
+  const ov=modal({title:next?T('win_title'):T('win_all'),body:body,buttons:buttons});
+  confetti(ov);
+}
+
+document.documentElement.lang='en';document.title=T('title');
+showHome();
+</script>
+</body>
+</html>
